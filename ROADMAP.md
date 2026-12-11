@@ -43,9 +43,11 @@ projects bento, skills, Markdown sections; project and Markdown pages; Markdown 
 
 ### ✅ Experience layer (polish, ongoing)
 
-Scroll reveal and progress bar, hero entrance, typing prompt, pointer spotlight, view transitions with
+Scroll reveal and progress bar, hero entrance, typing prompt (hero on load, section prompts when
+scrolled into view), blinking cursor after the hero name, pointer spotlight, view transitions with
 cover/title morph, command palette (Ctrl/⌘ K, also the mobile menu), active section in nav, gallery
-lightbox, git graph experience, gap-free project bento (`bento.ts`).
+lightbox, git graph experience, gap-free project bento (`bento.ts`), "open to new opportunities"
+badge (toggled in Profile → Availability).
 
 ### ✅ 4. Admin
 
@@ -74,8 +76,9 @@ lightbox, git graph experience, gap-free project bento (`bento.ts`).
 Decision: the PDF is printed from the editor ("Save as PDF") and uploaded; no headless browser on
 the server.
 
-- Model: `cv` in `SiteContent` (summary, hidden experiences and skill groups, chosen projects,
-  scale and uploaded PDF per language), with a decoding default so older drafts and releases load.
+- Model: `cv` in `SiteContent` (summary, header links with label and icon, hidden experiences and
+  skill groups, chosen projects, scale and uploaded PDF per language), with decoding defaults so
+  older drafts and releases load.
 - Admin `/admin/cv`: A4 preview per language (`CvSheet`), text size with "Fit to one page" and an
   overflow indicator, print stylesheet (`src/print.css`) that prints the sheet alone, PDF upload.
 - Server: `DocumentStore` keeps PDFs by content hash next to the media; `/files/<id>.pdf` (exact
@@ -96,6 +99,15 @@ the server.
 - Mobile menu: the palette doubles as the menu; consider a dedicated sheet.
 
 ## Notes for the next session
+
+- **Where we are (2026-12-11):** phases 0–5 done; code on GitHub (`bobellobo/portfolio`, CI green).
+  Next: the first deploy, then phase 6.
+- **First deploy is waiting on the VPS** (being cleaned up). Then follow `deploy/README.md`: copy
+  `compose.yml` and `.env` (with `ADMIN_PASSWORD_HASH`), import or copy the data, set the
+  `VPS_HOST` / `VPS_USER` / `VPS_SSH_KEY` secrets, and turn deploys on with
+  `gh variable set DEPLOY_ENABLED --body true`. Until then pushes only verify and build the image.
+- **After the first deploy:** publish once from the admin, then upload the CV PDFs (CV page →
+  print → upload) so "Download CV" appears.
 
 - `pnpm install`, then `pnpm dev` (Node 24 is pinned through pnpm's runtime and Volta).
 - The dev database is `data/portfolio.db`; re-import with `pnpm content:import ../resume/content --force --publish`.
