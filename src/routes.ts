@@ -30,17 +30,56 @@ export const AppRoute = Route.union(
     Admin: Route.make("/admin"),
     AdminArea: Route.make("/admin/:area", { params: { area: AdminArea } }),
     AdminItem: Route.make("/admin/:area/:index", { params: { area: AdminCollection, index: Schema.Int } }),
+    // The public pages, rendered from the saved draft.
+    PreviewHome: Route.make("/admin/preview/:locale", { params: { locale: Locale } }),
+    PreviewProject: Route.make("/admin/preview/:locale/projects/:slug", {
+      params: { locale: Locale, slug: Schema.String }
+    }),
+    PreviewPage: Route.make("/admin/preview/:locale/:slug", { params: { locale: Locale, slug: Schema.String } }),
     NotFound: Route.make("/*")
   },
   Route.redirect("/", () => ({ _tag: "Home", params: { locale: defaultLocale }, search: {} }))
 )
 export type AppRoute = typeof AppRoute.Type
 
-export const AdminRoute = AppRoute.subset(["Admin", "AdminArea", "AdminItem"])
+export const AdminRoute = AppRoute.subset([
+  "Admin",
+  "AdminArea",
+  "AdminItem",
+  "PreviewHome",
+  "PreviewProject",
+  "PreviewPage"
+])
 export type AdminRoute = typeof AdminRoute.Type
 
-export const isAdminRoute = (route: AppRoute): route is AdminRoute =>
-  route._tag === "Admin" || route._tag === "AdminArea" || route._tag === "AdminItem"
+export const PreviewRoute = AppRoute.subset(["PreviewHome", "PreviewProject", "PreviewPage"])
+export type PreviewRoute = typeof PreviewRoute.Type
+
+export const isAdminRoute: (route: AppRoute) => route is AdminRoute = Schema.is(AdminRoute)
+
+export const isPreviewRoute = (route: AdminRoute): route is PreviewRoute =>
+  route._tag === "PreviewHome" || route._tag === "PreviewProject" || route._tag === "PreviewPage"
+
+/**
+ * The preview of a public page: `/en/projects/x` → `/admin/preview/en/projects/x`.
+ * `undefined` for anything that isn't a public page.
+ */
+export const previewOf = (href: string): PreviewRoute | undefined => {
+  const path = href.split("#")[0]!.split("?")[0]!
+  const route = AppRoute.parse(path === "/" ? "/en" : path)
+  if (route._tag === "None") return undefined
+  const value = route.value
+  switch (value._tag) {
+    case "Home":
+      return { _tag: "PreviewHome", params: value.params, search: {} }
+    case "Project":
+      return { _tag: "PreviewProject", params: value.params, search: {} }
+    case "Page":
+      return { _tag: "PreviewPage", params: value.params, search: {} }
+    default:
+      return undefined
+  }
+}
 
 export const localeOf = (route: AppRoute): Locale =>
   route._tag === "Home" || route._tag === "Project" || route._tag === "Page" ? route.params.locale : defaultLocale
@@ -54,6 +93,9 @@ export const withLocale = (route: AppRoute, locale: Locale): string =>
     Admin: () => AppRoute.Home.href({ params: { locale } }),
     AdminArea: () => AppRoute.Home.href({ params: { locale } }),
     AdminItem: () => AppRoute.Home.href({ params: { locale } }),
+    PreviewHome: () => AppRoute.PreviewHome.href({ params: { locale } }),
+    PreviewProject: ({ params }) => AppRoute.PreviewProject.href({ params: { ...params, locale } }),
+    PreviewPage: ({ params }) => AppRoute.PreviewPage.href({ params: { ...params, locale } }),
     NotFound: () => AppRoute.Home.href({ params: { locale } })
   })
 

@@ -4,7 +4,7 @@
  * caller's message, so an editor is a tree of these over one slice of the
  * draft.
  */
-import { Icon, iconNames } from "#components/Icon"
+import { Icon } from "#components/Icon"
 import type { Text } from "#domain/Content"
 import type { View } from "effect/ui"
 import type { Html } from "effect/ui/html"
@@ -197,45 +197,6 @@ export const SelectField = <M, A extends string>(
         .children(options.choices.map((choice) => h.option.attr("value", choice.value).children(choice.label)))
     )
 
-/** A Lucide icon name, with the bundled names as suggestions and a live preview. */
-export const IconField = <M>(
-  h: Html.H<M>,
-  options: {
-    readonly label: string
-    readonly value: string
-    readonly onChange: (value: string) => M
-    readonly id: string
-  }
-) =>
-  h.label
-    .class("flex flex-col gap-1.5")
-    .children(
-      h.span.class(labelClass).children(options.label),
-      h.div
-        .class("flex items-center gap-2")
-        .children(
-          h.span
-            .class(
-              "inline-flex size-9 shrink-0 items-center justify-center rounded-control border border-border bg-raised text-accent"
-            )
-            .children(Icon(h, options.value, "size-4")),
-          h.input
-            .attr("type", "text")
-            .attr("list", `${options.id}-icons`)
-            .attr("spellcheck", "false")
-            .attr("autocomplete", "off")
-            .class(`${inputClass} font-mono`)
-            .value(options.value)
-            .on("input", ({ value }) => options.onChange(value.trim())),
-          h.datalist
-            .attr("id", `${options.id}-icons`)
-            .children(iconNames.map((name) => h.option.attr("value", name)))
-        ),
-      options.value === "" || iconNames.includes(options.value as (typeof iconNames)[number])
-        ? null
-        : h.p.class("text-xs text-warning").children("Not a bundled icon: it shows as a placeholder.")
-    )
-
 // ---------------------------------------------------------------------------
 // Lists
 // ---------------------------------------------------------------------------
@@ -275,10 +236,12 @@ export const ItemActions = <M>(
 
 /**
  * Remove behind a confirmation, without a dialog or any state: the first
- * click opens a `<details>` holding the real button.
+ * click opens a `<details>` holding the real button. `data-popup` lets the
+ * admin close it on an outside click or Escape (`DismissPopups`).
  */
 export const RemoveButton = <M>(h: Html.H<M>, options: { readonly name: string; readonly onRemove: M }) =>
   h.details
+    .attr("data-popup", "")
     .class("group relative")
     .children(
       h.summary
@@ -294,6 +257,7 @@ export const RemoveButton = <M>(h: Html.H<M>, options: { readonly name: string; 
           h.span.class("text-xs text-muted").children(`Remove ${options.name}?`),
           h.button
             .attr("type", "button")
+            .attr("data-popup-close", "")
             .class("rounded-md bg-danger px-2 py-1 text-xs font-medium text-bg hover:brightness-110")
             .on("click", options.onRemove)
             .children("Remove")

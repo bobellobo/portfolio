@@ -7,6 +7,7 @@ import { HttpRouter } from "effect/http"
 import { mkdtempSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
+import sharp from "sharp"
 import { AdminApiLive, AdminAuthServices } from "./AdminApiLive.ts"
 import {
   MAX_FAILURES_OVERALL,
@@ -57,16 +58,24 @@ afterEach(async () => {
 
 const start = (config: Record<string, string> = { ADMIN_PASSWORD_HASH: testHash }) => {
   server = makeServer(config)
-  const call = (method: string, path: string, options: { body?: unknown; cookie?: string; ip?: string } = {}) =>
+  const call = (
+    method: string,
+    path: string,
+    options: { body?: unknown; cookie?: string; ip?: string; bytes?: Uint8Array } = {}
+  ) =>
     server!.handler(
       new Request(`http://localhost${path}`, {
         method,
         headers: {
-          "content-type": "application/json",
+          "content-type": options.bytes === undefined ? "application/json" : "application/octet-stream",
           "x-forwarded-for": options.ip ?? "203.0.113.1",
           ...(options.cookie === undefined ? {} : { cookie: options.cookie })
         },
-        ...(options.body === undefined ? {} : { body: JSON.stringify(options.body) })
+        ...(options.bytes !== undefined
+          ? { body: new Blob([options.bytes as Uint8Array<ArrayBuffer>]) }
+          : options.body === undefined
+          ? {}
+          : { body: JSON.stringify(options.body) })
       })
     )
   const login = (password: string, ip?: string) =>
@@ -162,6 +171,39 @@ describe("admin API", () => {
     assert.isAbove((await blocked.json()).retryAfterSeconds, 0)
     // Another address is unaffected.
     assert.strictEqual((await login(PASSWORD, "198.51.100.7")).status, 204)
+  })
+
+  it("deletes only images that neither the draft nor any release uses", async () => {
+    const { call, login } = start()
+    const cookie = cookieOf(await login(PASSWORD))
+    const png = await sharp({ create: { width: 4, height: 4, channels: 3, background: "#f80" } }).png().toBuffer()
+    const upload = async () =>
+      (await (await call("POST", "/api/admin/media?name=a.png", { cookie, bytes: png })).json()).id
+    const withPhoto = (photo: string | null) => ({
+      ...emptySiteContent,
+      profile: { ...emptySiteContent.profile, photo }
+    })
+
+    // Unused: deleted, and gone from the list.
+    const unused = await upload()
+    assert.strictEqual((await call("DELETE", `/api/admin/media/${unused}`, { cookie })).status, 204)
+    assert.deepStrictEqual(await (await call("GET", "/api/admin/media", { cookie })).json(), [])
+
+    // In the draft: refused.
+    const id = await upload()
+    await call("PUT", "/api/admin/draft", { cookie, body: { revision: 0, content: withPhoto(id) } })
+    const inDraft = await call("DELETE", `/api/admin/media/${id}`, { cookie })
+    assert.strictEqual(inDraft.status, 409)
+    assert.deepStrictEqual(await inDraft.json(), { _tag: "MediaInUse", inDraft: true, releases: [] })
+
+    // Only in a release: still refused, so the release stays restorable.
+    await call("POST", "/api/admin/publish", { cookie, body: { note: null } })
+    await call("PUT", "/api/admin/draft", { cookie, body: { revision: 1, content: withPhoto(null) } })
+    const usage = await (await call("GET", "/api/admin/media/usage", { cookie })).json()
+    assert.deepStrictEqual(usage, { [id]: { inDraft: false, releases: [1] } })
+    const inRelease = await call("DELETE", `/api/admin/media/${id}`, { cookie })
+    assert.strictEqual(inRelease.status, 409)
+    assert.deepStrictEqual((await inRelease.json()).releases, [1])
   })
 
   it("is unavailable when no password hash is configured", async () => {

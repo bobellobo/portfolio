@@ -1,6 +1,7 @@
 import { Context, DateTime, Effect, Layer, Option, Ref, Schema } from "effect"
 import { SqlClient } from "effect/sql"
-import { emptySiteContent, SiteContent } from "../domain/Content.ts"
+import { emptySiteContent, referencedMedia, SiteContent } from "../domain/Content.ts"
+import type { MediaId } from "../domain/Media.ts"
 import { ContentStoreError, type DraftInfo, ReleaseInfo, ReleaseNotFound, RevisionConflict } from "../domain/Release.ts"
 
 const ContentJson = Schema.fromJsonString(SiteContent)
@@ -10,6 +11,12 @@ const encodeContent = Schema.encodeEffect(ContentJson)
 export interface Draft {
   readonly info: DraftInfo
   readonly content: SiteContent
+}
+
+/** Which images the draft and each release use. Images in a release must stay, so it can be restored. */
+export interface MediaUsage {
+  readonly draft: ReadonlySet<MediaId>
+  readonly releases: ReadonlyMap<MediaId, ReadonlyArray<number>>
 }
 
 export interface Release {
@@ -38,6 +45,7 @@ export class ContentStore extends Context.Service<ContentStore, {
   readonly releases: Effect.Effect<ReadonlyArray<ReleaseInfo>, ContentStoreError>
   /** Copies a release into the draft. */
   restore(releaseId: number): Effect.Effect<DraftInfo, ContentStoreError | ReleaseNotFound>
+  readonly mediaUsage: Effect.Effect<MediaUsage, ContentStoreError>
 }>()("portfolio/ContentStore") {
   static readonly layer = Layer.effect(
     ContentStore,
@@ -178,7 +186,22 @@ export class ContentStore extends Context.Service<ContentStore, {
         })
       )
 
-      return ContentStore.of({ draft, saveDraft, publish, published, releases, restore })
+      const mediaUsage = Effect.gen(function*() {
+        const current = yield* draft
+        const rows = yield* sql<{ id: number; content: string }>`SELECT id, content FROM releases ORDER BY id`
+        const used = new Map<MediaId, Array<number>>()
+        for (const row of rows) {
+          for (const id of referencedMedia(yield* decodeContent(row.content))) {
+            used.set(id, [...(used.get(id) ?? []), row.id])
+          }
+        }
+        return { draft: referencedMedia(current.content), releases: used }
+      }).pipe(Effect.catchTags({
+        SqlError: fail("Could not read which images are used"),
+        SchemaError: fail("A release no longer matches the content model")
+      }))
+
+      return ContentStore.of({ draft, saveDraft, publish, published, releases, restore, mediaUsage })
     })
   )
 }

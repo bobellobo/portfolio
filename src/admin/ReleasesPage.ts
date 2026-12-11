@@ -31,26 +31,33 @@ export const formatDateTime = (iso: string) => {
 export const ReleasesPage = Html.component({
   name: "ReleasesPage",
   props: Schema.Struct({ hasUnpublishedChanges: Schema.Boolean }),
-  model: Schema.Struct({ restoring: Schema.NullOr(Schema.Int), error: Schema.NullOr(Schema.String) }),
+  model: Schema.Struct({
+    restoring: Schema.NullOr(Schema.Int),
+    /** The release just copied into the draft, until it's published. */
+    restored: Schema.NullOr(Schema.Int),
+    error: Schema.NullOr(Schema.String)
+  }),
   message: ReleasesPageMessage,
   events: ReleasesPageEvents,
   queries: { releases: { query: ListReleases, args: () => ({}) } }
 }).make({
-  init: () => ({ restoring: null, error: null }),
+  init: () => ({ restoring: null, restored: null, error: null }),
   update: {
     ClickedRestore: ($, { id }) =>
-      $.model.restoring !== null ? $.model : $.set({ restoring: id, error: null }).run(
+      $.model.restoring !== null ? $.model : $.evolve({ restoring: () => id, error: () => null }).run(
         RestoreRelease.make({ id }).pipe(Command.match({
           onSuccess: (draft) => ReleasesPageMessage.SucceededRestore({ draft, id }),
           onFailure: (error) => ReleasesPageMessage.FailedRestore({ reason: failureText(error) })
         }))
       ),
     SucceededRestore: ($, { draft, id }) =>
-      $.set({ restoring: null, error: null }).emit(ReleasesPageEvents.Restored({ draft, id })),
-    FailedRestore: ($, { reason }) => $.set({ restoring: null, error: reason })
+      $.set({ restoring: null, restored: id, error: null }).emit(ReleasesPageEvents.Restored({ draft, id })),
+    FailedRestore: ($, { reason }) => $.evolve({ restoring: () => null, error: () => reason })
   },
-  view: (h, model) =>
-    h.div
+  view: (h, model) => {
+    // Publishing makes the draft a release of its own: the note no longer applies.
+    const inDraft = h.props.hasUnpublishedChanges ? model.restored : null
+    return h.div
       .class("flex flex-col gap-6")
       .children(
         PageHeader(h, {
@@ -59,6 +66,17 @@ export const ReleasesPage = Html.component({
             "Every published version. Restore one to copy it into the draft, then publish to put it back online."
         }),
         model.error === null ? null : h.p.attr("role", "alert").class("text-sm text-danger").children(model.error),
+        inDraft === null ? null : h.div
+          .attr("role", "status")
+          .class("flex items-start gap-3 rounded-tile border border-accent/30 bg-accent/10 px-4 py-3 text-sm")
+          .children(
+            Icon(h, "check", "mt-0.5 size-4 shrink-0 text-accent"),
+            h.p.class("text-fg").children(
+              `Release #${inDraft} is now the draft. The site still shows the live release: `,
+              h.strong.class("font-semibold").children("Publish"),
+              " (top right) to put it back online, or keep editing first."
+            )
+          ),
         AsyncResult.match(h.queries.releases, {
           onInitial: () => h.p.class("text-sm text-subtle").children("Loading releases…"),
           onFailure: () =>
@@ -90,7 +108,14 @@ export const ReleasesPage = Html.component({
                           )
                           .children(h.span.class("size-1.5 rounded-full bg-success"), "Live")
                         : null,
-                      h.details.class("relative").children(
+                      release.id === inDraft
+                        ? h.span
+                          .class(
+                            "inline-flex items-center gap-1.5 rounded-md border border-accent/30 bg-accent/10 px-2 py-0.5 font-mono text-xs text-accent"
+                          )
+                          .children(Icon(h, "pencil", "size-3"), "In draft")
+                        : null,
+                      h.details.attr("data-popup", "").class("relative").children(
                         h.summary
                           .class(
                             "inline-flex cursor-pointer list-none items-center gap-1.5 rounded-control px-2.5 py-1.5 text-xs text-muted transition hover:bg-raised hover:text-fg [&::-webkit-details-marker]:hidden"
@@ -101,7 +126,7 @@ export const ReleasesPage = Html.component({
                               model.restoring === release.id ? "loader-circle" : "history",
                               `size-3.5 ${model.restoring === release.id ? "animate-spin" : ""}`
                             ),
-                            "Restore…"
+                            model.restoring === release.id ? "Restoring…" : "Restore…"
                           ),
                         h.div
                           .class(
@@ -118,6 +143,7 @@ export const ReleasesPage = Html.component({
                               .class(
                                 "self-end rounded-md bg-accent px-2.5 py-1 text-xs font-medium text-accent-fg hover:brightness-110"
                               )
+                              .attr("data-popup-close", "")
                               .disabled(model.restoring !== null)
                               .on("click", ReleasesPageMessage.ClickedRestore({ id: release.id }))
                               .children("Restore to draft")
@@ -127,4 +153,5 @@ export const ReleasesPage = Html.component({
                 ))
         })
       )
+  }
 })

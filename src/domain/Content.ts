@@ -61,30 +61,11 @@ export const Href = Schema.String.check(
 )
 export type Href = typeof Href.Type
 
-export const Link = Schema.Struct({
-  label: Text,
-  href: Href,
-  icon: Schema.NullOr(IconName)
-})
-export type Link = typeof Link.Type
-
-export const SpokenLanguage = Schema.Struct({
-  code: LanguageCode,
-  level: Text
-})
-
 export const SkillItem = Schema.Struct({
   text: Text,
   /** Shown struck through on the site, left out of the export. */
   joke: Schema.Boolean
 })
-
-export const SkillGroup = Schema.Struct({
-  id: Slug,
-  title: Text,
-  items: Schema.Array(SkillItem)
-})
-export type SkillGroup = typeof SkillGroup.Type
 
 export const Settings = Schema.Struct({
   /** Page description for search engines and link previews. */
@@ -105,13 +86,49 @@ const uniqueBy = <A>(key: (a: A) => string, what: string) =>
     return undefined
   })
 
+/**
+ * The format rules of the model. `checked` is the real model; `unchecked`
+ * has the same types without the rules, for the admin's working copy, which
+ * passes through invalid states while being typed (it's checked before every
+ * save).
+ */
+const checked = { Slug, IconName, YearMonth, LanguageCode, Href, unique: true }
+const unchecked = {
+  Slug: Schema.String,
+  IconName: Schema.String,
+  YearMonth: Schema.String,
+  LanguageCode: Schema.String,
+  Href: Schema.String,
+  unique: false
+}
+type Rules = typeof checked | typeof unchecked
+
 // ---------------------------------------------------------------------------
-// The model, parameterised by its Markdown representation
+// The model, parameterised by its Markdown representation and its rules
 // ---------------------------------------------------------------------------
 
-const contentModel = <M extends Schema.Top>(markdown: M) => {
+const contentModel = <M extends Schema.Top>(markdown: M, rules: Rules = checked) => {
+  const { Slug, IconName, YearMonth, LanguageCode, Href } = rules
+
   /** Markdown, one value per locale. */
   const Markdown = Localized(markdown)
+
+  const Link = Schema.Struct({
+    label: Text,
+    href: Href,
+    icon: Schema.NullOr(IconName)
+  })
+
+  const SpokenLanguage = Schema.Struct({
+    code: LanguageCode,
+    level: Text
+  })
+
+  const SkillGroup = Schema.Struct({
+    id: Slug,
+    title: Text,
+    items: Schema.Array(SkillItem)
+  })
 
   const Profile = Schema.Struct({
     name: Schema.String,
@@ -200,23 +217,26 @@ const contentModel = <M extends Schema.Top>(markdown: M) => {
     Markdown: { ...sectionFields, body: Markdown }
   })
 
+  const unique = <A>(key: (a: A) => string, what: string) =>
+    rules.unique ? uniqueBy(key, what) : Schema.makeFilter<ReadonlyArray<A>>(() => undefined)
+
   const fields = {
     settings: Settings,
     profile: Profile,
-    sections: Schema.Array(Section).check(uniqueBy((s: typeof Section.Type) => s.id, "section id")),
-    experiences: Schema.Array(Experience).check(uniqueBy((e: typeof Experience.Type) => e.id, "experience id")),
+    sections: Schema.Array(Section).check(unique((s: typeof Section.Type) => s.id, "section id")),
+    experiences: Schema.Array(Experience).check(unique((e: typeof Experience.Type) => e.id, "experience id")),
     projects: Schema.Array(Project).check(
-      uniqueBy((p: typeof Project.Type) => p.id, "project id"),
-      uniqueBy((p: typeof Project.Type) => p.slug, "project slug")
+      unique((p: typeof Project.Type) => p.id, "project id"),
+      unique((p: typeof Project.Type) => p.slug, "project slug")
     ),
-    skillGroups: Schema.Array(SkillGroup).check(uniqueBy((g: SkillGroup) => g.id, "skill group id")),
+    skillGroups: Schema.Array(SkillGroup).check(unique((g: { readonly id: string }) => g.id, "skill group id")),
     pages: Schema.Array(Page).check(
-      uniqueBy((p: typeof Page.Type) => p.id, "page id"),
-      uniqueBy((p: typeof Page.Type) => p.slug, "page slug")
+      unique((p: typeof Page.Type) => p.id, "page id"),
+      unique((p: typeof Page.Type) => p.slug, "page slug")
     )
   }
 
-  return { Markdown, Profile, Experience, Project, Page, Section, fields }
+  return { Markdown, Link, SpokenLanguage, SkillGroup, Profile, Experience, Project, Page, Section, fields }
 }
 
 // ---------------------------------------------------------------------------
@@ -227,6 +247,11 @@ const source = contentModel(MarkdownSource)
 
 export const Markdown = source.Markdown
 export type Markdown = typeof Markdown.Type
+export const Link = source.Link
+export type Link = typeof Link.Type
+export const SpokenLanguage = source.SpokenLanguage
+export const SkillGroup = source.SkillGroup
+export type SkillGroup = typeof SkillGroup.Type
 export const Profile = source.Profile
 export type Profile = typeof Profile.Type
 export const Experience = source.Experience
@@ -240,6 +265,23 @@ export type Section = typeof Section.Type
 
 export const SiteContent = Schema.Struct(source.fields)
 export type SiteContent = typeof SiteContent.Type
+
+/**
+ * The same shapes without format rules: what the admin holds while editing.
+ * Never store or publish through it; `SiteContent` checks every save.
+ */
+export const Editing = (() => {
+  const model = contentModel(MarkdownSource, unchecked)
+  return {
+    SiteContent: Schema.Struct(model.fields),
+    Profile: model.Profile,
+    Experience: model.Experience,
+    Project: model.Project,
+    Page: model.Page,
+    Section: model.Section,
+    SkillGroup: model.SkillGroup
+  }
+})()
 
 // ---------------------------------------------------------------------------
 // Published content: what the public site renders

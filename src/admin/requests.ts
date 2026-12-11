@@ -7,9 +7,18 @@
  * sentence to show; `Unauthorized` always passes through, so any screen can
  * ask to sign in again.
  */
-import { AdminApi, AdminDraft, LoginUnavailable, TooManyAttempts, Unauthorized, WrongPassword } from "#domain/AdminApi"
+import {
+  AdminApi,
+  AdminDraft,
+  LoginUnavailable,
+  MediaInUse,
+  MediaUsage,
+  TooManyAttempts,
+  Unauthorized,
+  WrongPassword
+} from "#domain/AdminApi"
 import { SiteContent } from "#domain/Content"
-import { Media } from "#domain/Media"
+import { Media, MediaId } from "#domain/Media"
 import { DraftInfo, ReleaseInfo, RevisionConflict } from "#domain/Release"
 import { Context, Effect, Layer, Redacted, Schema } from "effect"
 import { FetchHttpClient } from "effect/http"
@@ -93,6 +102,19 @@ export class ListMedia extends Query.Service<ListMedia>()("admin/ListMedia", {
   }))
 }
 
+/** Which releases use each image. Their images can't be deleted. */
+export class GetMediaUsage extends Query.Service<GetMediaUsage>()("admin/GetMediaUsage", {
+  args: {},
+  success: MediaUsage,
+  error: AdminError,
+  staleTime: "1 minute"
+}) {
+  static readonly layer = this.toLayer(Effect.gen(function*() {
+    const client = yield* AdminClient
+    return () => client.admin.mediaUsage().pipe(keeping())
+  }))
+}
+
 // ---------------------------------------------------------------------------
 // Commands
 // ---------------------------------------------------------------------------
@@ -148,7 +170,7 @@ export class Publish extends Command.Service<Publish>()("admin/Publish", {
   args: { note: Schema.String },
   success: ReleaseInfo,
   error: AdminError,
-  invalidates: () => [ListReleases]
+  invalidates: () => [ListReleases, GetMediaUsage]
 }) {
   static readonly layer = this.toLayer(Effect.gen(function*() {
     const client = yield* AdminClient
@@ -197,10 +219,23 @@ export class UploadMedia extends Command.Service<UploadMedia>()("admin/UploadMed
   }))
 }
 
+export class DeleteMedia extends Command.Service<DeleteMedia>()("admin/DeleteMedia", {
+  args: { id: MediaId },
+  error: Schema.Union([MediaInUse, Unauthorized, RequestFailed]),
+  invalidates: () => [ListMedia, GetMediaUsage]
+}) {
+  static readonly layer = this.toLayer(Effect.gen(function*() {
+    const client = yield* AdminClient
+    return ({ id }) => client.admin.deleteMedia({ params: { id } }).pipe(keeping("MediaInUse"))
+  }))
+}
+
 /** Every service the admin's Commands and queries need, in the browser. */
 export const AdminRequests = Layer.mergeAll(
   ListReleases.layer,
   ListMedia.layer,
+  GetMediaUsage.layer,
+  DeleteMedia.layer,
   SignIn.layer,
   SignOut.layer,
   LoadDraft.layer,

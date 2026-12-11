@@ -23,6 +23,8 @@ export class MediaStore extends Context.Service<MediaStore, {
   /** The WebP bytes of a stored image. */
   read(id: MediaId): Effect.Effect<Option.Option<Uint8Array>, MediaError>
   readonly list: Effect.Effect<ReadonlyArray<Media>, MediaError>
+  /** Deletes an image and its file. Deleting a missing image does nothing. */
+  remove(id: MediaId): Effect.Effect<void, MediaError>
 }>()("portfolio/MediaStore") {
   static readonly layer = Layer.effect(
     MediaStore,
@@ -96,7 +98,16 @@ export class MediaStore extends Context.Service<MediaStore, {
       const list = Effect.map(sql<MediaRow>`SELECT * FROM media ORDER BY created_at DESC`, (rows) => rows.map(toMedia))
         .pipe(Effect.catch(fail("Could not list images")))
 
-      return MediaStore.of({ put, read, list })
+      const remove = Effect.fn("MediaStore.remove")(
+        function*(id: MediaId) {
+          yield* sql`DELETE FROM media WHERE id = ${id}`
+          const file = fileOf(id)
+          if (yield* fs.exists(file)) yield* fs.remove(file)
+        },
+        Effect.catch(fail("Could not delete the image"))
+      )
+
+      return MediaStore.of({ put, read, list, remove })
     })
   )
 }

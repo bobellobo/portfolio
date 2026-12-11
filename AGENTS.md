@@ -137,6 +137,12 @@ experiences, projects, skill groups and pages collections. Visitor-facing text i
 - `/admin` routes are part of `AppRoute`; `App` renders them without the site chrome and with `noindex`.
 - Auth: `ADMIN_PASSWORD_HASH` (make it with `pnpm admin:hash`; single-quote it in `.env`, the hash
   contains `$`). `vite.config.ts` loads `.env` with Node's loader because Vite's expands `$`.
+- The admin's working copy uses `Editing.SiteContent` (same types, no format rules), so a slug can be
+  invalid while typed; `problemsOf` checks the real `SiteContent` before every save.
+- Preview (`src/admin/PreviewPane.ts`) re-provides `GetContent` with `Layer.fresh` and its own
+  `Query.layer()`: a provide reuses what an ancestor built from the same Layer value, so without
+  `fresh` the public instance (and its cache) would be used.
+- Media referenced by any release can't be deleted (`MediaInUse`), so every release stays restorable.
 - `AdminApi` (`src/domain/AdminApi.ts`) is separate from `ContentApi` so its schemas stay out of the
   public bundle. Its `admin` group is behind the `AdminAuth` cookie middleware.
 

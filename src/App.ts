@@ -178,6 +178,9 @@ export const App = Html.component({
               Admin: () => null,
               AdminArea: () => null,
               AdminItem: () => null,
+              PreviewHome: () => null,
+              PreviewProject: () => null,
+              PreviewPage: () => null,
               NotFound: () => NotFoundScreen(h, locale, home)
             })
           ),

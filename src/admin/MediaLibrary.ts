@@ -1,6 +1,7 @@
 /**
- * The media library: upload images and see which ones the draft uses. To use
- * one inside Markdown, copy its snippet.
+ * The media library: upload images, see which ones the draft and the releases
+ * use, and delete the ones nothing uses. Images in a release stay, so it can
+ * be restored. To use one inside Markdown, copy its snippet.
  */
 import { CopyText } from "#components/browser"
 import { Icon } from "#components/Icon"
@@ -10,30 +11,40 @@ import { AsyncResult } from "effect/reactivity"
 import { Command, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { PageHeader } from "./editors.ts"
-import { iconButtonClass } from "./fields.ts"
+import { iconButtonClass, RemoveButton } from "./fields.ts"
 import { failureText, formatBytes, queryFailureText, Thumbnail, UploadButton } from "./MediaField.ts"
-import { ListMedia, UploadMedia } from "./requests.ts"
+import { DeleteMedia, GetMediaUsage, ListMedia, UploadMedia } from "./requests.ts"
 
 export const MediaLibraryMessage = UiSchema.TaggedEnum({
   ChoseFiles: { files: Schema.Array(Schema.instanceOf(File)) },
   UploadedMedia: {},
   FailedUpload: { reason: Schema.String },
   ClickedCopy: { id: MediaId, snippet: Schema.String },
-  CopiedSnippet: { id: MediaId, ok: Schema.Boolean }
+  CopiedSnippet: { id: MediaId, ok: Schema.Boolean },
+  ClickedDelete: { id: MediaId },
+  DeletedMedia: {},
+  FailedDelete: { reason: Schema.String }
 })
+
+const releaseList = (ids: ReadonlyArray<number>) => ids.map((id) => `#${id}`).join(", ")
 
 export const MediaLibrary = Html.component({
   name: "MediaLibrary",
+  /** What the draft uses now, unsaved edits included. */
   props: Schema.Struct({ used: Schema.Array(MediaId) }),
   model: Schema.Struct({
     uploads: Schema.Int,
+    deleting: Schema.NullOr(MediaId),
     error: Schema.NullOr(Schema.String),
     copied: Schema.NullOr(MediaId)
   }),
   message: MediaLibraryMessage,
-  queries: { media: { query: ListMedia, args: () => ({}) } }
+  queries: {
+    media: { query: ListMedia, args: () => ({}) },
+    usage: { query: GetMediaUsage, args: () => ({}) }
+  }
 }).make({
-  init: () => ({ uploads: 0, error: null, copied: null }),
+  init: () => ({ uploads: 0, deleting: null, error: null, copied: null }),
   update: {
     ChoseFiles: ($, { files }) =>
       files.length === 0 ? $.model : $.evolve({ uploads: (n) => n + files.length, error: () => null }).run(
@@ -48,10 +59,28 @@ export const MediaLibrary = Html.component({
     FailedUpload: ($, { reason }) => $.evolve({ uploads: (n) => Math.max(0, n - 1), error: () => reason }),
     ClickedCopy: ($, { id, snippet }) =>
       $.run(CopyText.make({ text: snippet }).pipe(Command.map((ok) => MediaLibraryMessage.CopiedSnippet({ id, ok })))),
-    CopiedSnippet: ($, { id, ok }) => $.evolve({ copied: () => (ok ? id : null) })
+    CopiedSnippet: ($, { id, ok }) => $.evolve({ copied: () => (ok ? id : null) }),
+    ClickedDelete: ($, { id }) =>
+      $.model.deleting !== null ? $.model : $.evolve({ deleting: () => id, error: () => null }).run(
+        DeleteMedia.make({ id }).pipe(Command.match({
+          onSuccess: () => MediaLibraryMessage.DeletedMedia(),
+          onFailure: (error) =>
+            MediaLibraryMessage.FailedDelete({
+              reason: error._tag === "MediaInUse"
+                ? error.inDraft
+                  ? "The saved draft still uses this image."
+                  : `Release ${releaseList(error.releases)} uses this image: it stays so the release can be restored.`
+                : failureText(error)
+            })
+        }))
+      ),
+    DeletedMedia: ($) => $.evolve({ deleting: () => null }),
+    FailedDelete: ($, { reason }) => $.evolve({ deleting: () => null, error: () => reason })
   },
   view: (h, model) => {
     const used = new Set(h.props.used)
+    const usage = AsyncResult.isSuccess(h.queries.usage) ? h.queries.usage.value : {}
+    const releasesOf = (id: MediaId) => usage[id]?.releases ?? []
     return h.div
       .class("flex flex-col gap-6")
       .children(
@@ -101,6 +130,11 @@ export const MediaLibrary = Html.component({
                           ),
                           used.has(item.id)
                             ? h.span.class("font-mono text-[0.7rem] text-success").children("In use")
+                            : releasesOf(item.id).length > 0
+                            ? h.span
+                              .attr("title", "Kept so these releases can be restored")
+                              .class("font-mono text-[0.7rem] text-muted")
+                              .children(`In release ${releaseList(releasesOf(item.id))}`)
                             : h.span.class("font-mono text-[0.7rem] text-subtle").children("Unused")
                         ),
                         h.button
@@ -109,7 +143,17 @@ export const MediaLibrary = Html.component({
                           .attr("title", model.copied === item.id ? "Copied" : "Copy Markdown")
                           .class(iconButtonClass)
                           .on("click", MediaLibraryMessage.ClickedCopy({ id: item.id, snippet }))
-                          .children(Icon(h, model.copied === item.id ? "check" : "copy"))
+                          .children(Icon(h, model.copied === item.id ? "check" : "copy")),
+                        // Only images nothing uses, once usage is known.
+                        !AsyncResult.isSuccess(h.queries.usage) || used.has(item.id) ||
+                          releasesOf(item.id).length > 0
+                          ? null
+                          : model.deleting === item.id
+                          ? h.span.class(iconButtonClass).children(Icon(h, "loader-circle", "size-4 animate-spin"))
+                          : RemoveButton(h, {
+                            name: item.name,
+                            onRemove: MediaLibraryMessage.ClickedDelete({ id: item.id })
+                          })
                       )
                     )
                 }))

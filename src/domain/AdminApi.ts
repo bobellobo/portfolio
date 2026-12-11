@@ -15,8 +15,8 @@ import {
   HttpApiSchema,
   HttpApiSecurity
 } from "effect/http-api"
-import { SiteContent } from "./Content.ts"
-import { Media } from "./Media.ts"
+import { PublishedContent, SiteContent } from "./Content.ts"
+import { Media, MediaId } from "./Media.ts"
 import { ContentStoreError, DraftInfo, ReleaseInfo, ReleaseNotFound, RevisionConflict } from "./Release.ts"
 
 // ---------------------------------------------------------------------------
@@ -42,6 +42,19 @@ export class LoginUnavailable extends Schema.TaggedError<LoginUnavailable>()("Lo
 export class MediaRejected extends Schema.TaggedError<MediaRejected>()("MediaRejected", {
   reason: Schema.String
 }, { httpApiStatus: 422 }) {}
+
+/** The image is used by the draft or by a release (which must stay restorable). */
+export class MediaInUse extends Schema.TaggedError<MediaInUse>()("MediaInUse", {
+  inDraft: Schema.Boolean,
+  releases: Schema.Array(Schema.Int)
+}, { httpApiStatus: 409 }) {}
+
+/** Per image id: whether the draft uses it, and the releases that do. */
+export const MediaUsage = Schema.Record(
+  Schema.String,
+  Schema.Struct({ inDraft: Schema.Boolean, releases: Schema.Array(Schema.Int) })
+)
+export type MediaUsage = typeof MediaUsage.Type
 
 const StoreError = ContentStoreError.pipe(HttpApiSchema.status(500))
 
@@ -91,6 +104,11 @@ export class AdminApi extends HttpApi.make("admin").add(
       success: AdminDraft,
       error: StoreError
     }),
+    /** The saved draft, prepared like a release for the public pages: the preview. */
+    HttpApiEndpoint.get("preview", "/api/admin/preview", {
+      success: PublishedContent,
+      error: StoreError
+    }),
     HttpApiEndpoint.put("saveDraft", "/api/admin/draft", {
       payload: SaveDraftPayload,
       success: DraftInfo,
@@ -112,6 +130,15 @@ export class AdminApi extends HttpApi.make("admin").add(
     }),
     HttpApiEndpoint.get("media", "/api/admin/media", {
       success: Schema.Array(Media)
+    }),
+    HttpApiEndpoint.get("mediaUsage", "/api/admin/media/usage", {
+      success: MediaUsage,
+      error: StoreError
+    }),
+    HttpApiEndpoint.delete("deleteMedia", "/api/admin/media/:id", {
+      params: { id: MediaId },
+      success: HttpApiSchema.NoContent,
+      error: [MediaInUse, StoreError]
     }),
     HttpApiEndpoint.post("upload", "/api/admin/media", {
       query: { name: Schema.String },

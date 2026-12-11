@@ -9,7 +9,6 @@ import type { MediaId } from "#domain/Media"
 import type { Html } from "effect/ui/html"
 import { emptyText, type SectionKind, slugify } from "./draft.ts"
 import {
-  IconField,
   ItemActions,
   labelClass,
   ListField,
@@ -20,6 +19,7 @@ import {
   Toggle,
   TranslationWarning
 } from "./fields.ts"
+import { IconPicker } from "./IconPicker.ts"
 import { MarkdownField } from "./MarkdownField.ts"
 import { MediaField, Thumbnail } from "./MediaField.ts"
 import { TagsField } from "./TagsField.ts"
@@ -114,11 +114,10 @@ const LinksField = <M>(
               mono: true,
               onChange: (href) => set({ ...link, href })
             }),
-            IconField(h, {
-              id: `${key}-${index}`,
-              label: "Icon (optional)",
-              value: link.icon ?? "",
-              onChange: (icon) => set({ ...link, icon: icon === "" ? null : icon })
+            IconPicker(h, {
+              key: `${key}-${index}-icon`,
+              props: { label: "Icon (optional)", value: link.icon, optional: true },
+              onEmit: { Picked: ({ name }) => set({ ...link, icon: name }) }
             })
           )
         )
@@ -604,7 +603,11 @@ export const ProjectEditor = <M>(
           onChange: (context) => set({ context })
         }),
         Row(h).children(
-          IconField(h, { id: `${key}-icon`, label: "Icon", value: project.icon, onChange: (icon) => set({ icon }) }),
+          IconPicker(h, {
+            key: `${key}-icon`,
+            props: { label: "Icon", value: project.icon, optional: false },
+            onEmit: { Picked: ({ name }) => (name === null ? undefined : set({ icon: name })) }
+          }),
           Toggle(h, {
             label: "Featured",
             checked: project.featured,

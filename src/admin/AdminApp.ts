@@ -15,19 +15,9 @@
 import { Icon } from "#components/Icon"
 import { buttonClasses, StatusDot } from "#components/primitives"
 import { AdminDraft } from "#domain/AdminApi"
-import {
-  Experience,
-  Page,
-  Profile,
-  Project,
-  referencedMedia,
-  Section,
-  Settings,
-  SiteContent,
-  SkillGroup
-} from "#domain/Content"
+import { Editing as Draft, referencedMedia, Settings, type SiteContent } from "#domain/Content"
 import { DraftInfo, ReleaseInfo } from "#domain/Release"
-import { type AdminArea, AdminRoute, AppRoute } from "#routes"
+import { type AdminArea, AdminRoute, AppRoute, isPreviewRoute, type PreviewRoute } from "#routes"
 import { Effect, Schema } from "effect"
 import { Command, Component, Head, Mount, Router, UiSchema } from "effect/ui"
 import { Html, HtmlSubscription } from "effect/ui/html"
@@ -57,6 +47,7 @@ import { iconButtonClass, inputClass, labelClass } from "./fields.ts"
 import { LoginScreen } from "./LoginScreen.ts"
 import { failureText } from "./MediaField.ts"
 import { MediaLibrary } from "./MediaLibrary.ts"
+import { PreviewBar, PreviewPane } from "./PreviewPane.ts"
 import { formatDateTime, ReleasesPage } from "./ReleasesPage.ts"
 import { AdminRequests, LoadDraft, Publish, SaveDraft, SignOut } from "./requests.ts"
 
@@ -76,7 +67,8 @@ type PublishState = typeof PublishState.Type
 const Notice = Schema.Struct({ text: Schema.String, tone: Schema.Literals(["success", "danger"]) })
 
 const Editing = Schema.Struct({
-  content: SiteContent,
+  /** Unchecked: it may be invalid while typing. `problemsOf` checks it before each save. */
+  content: Draft.SiteContent,
   revision: Schema.Int,
   updatedAt: Schema.String,
   hasUnpublishedChanges: Schema.Boolean,
@@ -135,19 +127,19 @@ export const AdminMessage = UiSchema.TaggedEnum({
   ClickedRetry: {},
 
   EditedSettings: { settings: Settings },
-  EditedProfile: { profile: Profile },
-  EditedSections: { sections: Schema.Array(Section) },
+  EditedProfile: { profile: Draft.Profile },
+  EditedSections: { sections: Schema.Array(Draft.Section) },
   AddedSection: { kind: SectionKind },
-  EditedExperiences: { experiences: Schema.Array(Experience) },
-  EditedExperience: { index: Schema.Int, experience: Experience },
+  EditedExperiences: { experiences: Schema.Array(Draft.Experience) },
+  EditedExperience: { index: Schema.Int, experience: Draft.Experience },
   ClickedAddExperience: {},
-  EditedProjects: { projects: Schema.Array(Project) },
-  EditedProject: { index: Schema.Int, project: Project },
+  EditedProjects: { projects: Schema.Array(Draft.Project) },
+  EditedProject: { index: Schema.Int, project: Draft.Project },
   ClickedAddProject: {},
-  EditedPages: { pages: Schema.Array(Page) },
-  EditedPage: { index: Schema.Int, page: Page },
+  EditedPages: { pages: Schema.Array(Draft.Page) },
+  EditedPage: { index: Schema.Int, page: Draft.Page },
   ClickedAddPage: {},
-  EditedSkillGroups: { skillGroups: Schema.Array(SkillGroup) },
+  EditedSkillGroups: { skillGroups: Schema.Array(Draft.SkillGroup) },
 
   ElapsedSaveDelay: {},
   PressedSave: {},
@@ -173,7 +165,7 @@ export const AdminMessage = UiSchema.TaggedEnum({
 export type AdminMessage = typeof AdminMessage.Type
 
 /** Restarted by every edit: the save happens once typing pauses. */
-const WaitBeforeSave = Command.make("admin/WaitBeforeSave", { mode: "switch" }, () => Effect.sleep("800 millis"))
+export const WaitBeforeSave = Command.make("admin/WaitBeforeSave", { mode: "switch" }, () => Effect.sleep("800 millis"))
 const WaitBeforeHidingNotice = Command.make(
   "admin/WaitBeforeHidingNotice",
   { mode: "switch" },
@@ -204,6 +196,37 @@ const WarnBeforeLeaving = Mount.make("admin/WarnBeforeLeaving", {}, (node: HTMLE
     (listener) => Effect.sync(() => window.removeEventListener("beforeunload", listener))
   ).pipe(Effect.andThen(Effect.never)))
 
+/**
+ * Closes the admin's `<details data-popup>` popups the way a menu closes: on
+ * a click outside it, on Escape, and after a click on one of its
+ * `[data-popup-close]` buttons. Native `<details>` only closes from its summary.
+ */
+const DismissPopups = Mount.make("admin/DismissPopups", {}, (node: HTMLElement) =>
+  Effect.acquireRelease(
+    Effect.sync(() => {
+      const open = () => node.querySelectorAll<HTMLDetailsElement>("details[data-popup][open]")
+      const onClick = (event: MouseEvent) => {
+        const target = event.target instanceof Element ? event.target : null
+        for (const popup of open()) {
+          const inside = target !== null && popup.contains(target)
+          if (!inside || target?.closest("[data-popup-close]") !== null) popup.open = false
+        }
+      }
+      const onKeyDown = (event: KeyboardEvent) => {
+        if (event.key !== "Escape") return
+        for (const popup of open()) popup.open = false
+      }
+      document.addEventListener("click", onClick)
+      document.addEventListener("keydown", onKeyDown)
+      return { onClick, onKeyDown }
+    }),
+    ({ onClick, onKeyDown }) =>
+      Effect.sync(() => {
+        document.removeEventListener("click", onClick)
+        document.removeEventListener("keydown", onKeyDown)
+      })
+  ).pipe(Effect.andThen(Effect.never)))
+
 // ---------------------------------------------------------------------------
 // Navigation
 // ---------------------------------------------------------------------------
@@ -221,7 +244,8 @@ const nav: ReadonlyArray<{ readonly area: AdminArea | null; readonly label: stri
   { area: "settings", label: "Settings", icon: "settings" }
 ]
 
-const areaOf = (route: AdminRoute): AdminArea | null => route._tag === "Admin" ? null : route.params.area
+const areaOf = (route: AdminRoute): AdminArea | null =>
+  route._tag === "AdminArea" || route._tag === "AdminItem" ? route.params.area : null
 
 const hrefOf = (area: AdminArea | null) =>
   area === null ? AdminRoute.Admin.href() : AdminRoute.AdminArea.href({ params: { area } })
@@ -399,6 +423,7 @@ export const AdminAppNoDeps = Html.component({
   head: ({ props }) => {
     const area = areaOf(props.route)
     const label = nav.find((item) => item.area === area)?.label ?? "Admin"
+    if (isPreviewRoute(props.route)) return [Head.title("Preview · Admin")]
     return [Head.title(area === null ? "Admin" : `${label} · Admin`)]
   },
 
@@ -421,11 +446,14 @@ export const AdminAppNoDeps = Html.component({
             .on("click", AdminMessage.ClickedRetry())
             .children("Try again")
         ),
-      Ready: (editing) => Layout(h, editing, h.props.route)
+      Ready: (editing) => {
+        const route = h.props.route
+        return isPreviewRoute(route) ? Preview(h, editing, route) : Layout(h, editing, route)
+      }
     })
-}).pipe(Component.provide(AdminRequests, { server: false }))
+})
 
-export const AdminApp = AdminAppNoDeps
+export const AdminApp = AdminAppNoDeps.pipe(Component.provide(AdminRequests, { server: false }))
 
 /** What shows while the admin's code or the draft loads, and on the server. */
 export const AdminLoading = <M>(h: Html.H<M>) =>
@@ -439,7 +467,7 @@ export const AdminLoading = <M>(h: Html.H<M>) =>
 
 type H = Html.H<AdminMessage>
 
-const Layout = (h: H, model: Editing, route: AdminRoute) => {
+const Layout = (h: H, model: Editing, route: Exclude<AdminRoute, PreviewRoute>) => {
   const area = areaOf(route)
   return h.div
     .attr("data-dirty", isDirty(model) ? "true" : "false")
@@ -447,8 +475,9 @@ const Layout = (h: H, model: Editing, route: AdminRoute) => {
     .class("flex min-h-dvh flex-col bg-bg md:flex-row")
     .children(
       Sidebar(h, area),
-      h.div.class("flex min-w-0 flex-1 flex-col").children(
-        TopBar(h, model),
+      // Holds every popup: the problems list and the pages' confirmations.
+      h.div.onMount(DismissPopups({})).class("flex min-w-0 flex-1 flex-col").children(
+        TopBar(h, model, route),
         model.conflict ? ConflictBanner(h) : null,
         h.main
           .attr("id", "main")
@@ -523,7 +552,7 @@ const SaveStatus = (h: H, model: Editing) => {
   if (model.sessionExpired) return pill("text-danger", "lock", "Signed out")
   if (model.conflict) return pill("text-danger", "circle-alert", "Conflict")
   if (model.problems.length > 0) {
-    return h.details.class("relative").children(
+    return h.details.attr("data-popup", "").class("relative").children(
       h.summary
         .class(
           "inline-flex cursor-pointer list-none items-center gap-1.5 font-mono text-xs text-warning [&::-webkit-details-marker]:hidden"
@@ -563,7 +592,7 @@ const ProblemList = (h: H, problems: ReadonlyArray<Problem>) =>
     .children(
       problems.slice(0, 12).map((problem, i) =>
         h.li.key(String(i)).children(
-          h.a.attr("href", problem.href).class("group flex flex-col").children(
+          h.a.attr("href", problem.href).attr("data-popup-close", "").class("group flex flex-col").children(
             h.span.class("text-xs text-fg group-hover:text-accent").children(problem.where),
             h.span.class("text-xs text-subtle").children(problem.message)
           )
@@ -571,7 +600,25 @@ const ProblemList = (h: H, problems: ReadonlyArray<Problem>) =>
       )
     )
 
-const TopBar = (h: H, model: Editing) => {
+/** The preview of what's being edited: the project or page open, else the home page. */
+const previewHref = (model: Editing, route: AdminRoute): string => {
+  if (route._tag === "AdminItem") {
+    const { area, index } = route.params
+    const slug = area === "projects"
+      ? model.content.projects[index]?.slug
+      : area === "pages"
+      ? model.content.pages[index]?.slug
+      : undefined
+    if (slug !== undefined && slug !== "") {
+      return area === "projects"
+        ? AppRoute.PreviewProject.href({ params: { locale: "en", slug } })
+        : AppRoute.PreviewPage.href({ params: { locale: "en", slug } })
+    }
+  }
+  return AppRoute.PreviewHome.href({ params: { locale: "en" } })
+}
+
+const TopBar = (h: H, model: Editing, route: AdminRoute) => {
   const dirty = isDirty(model) || model.saving
   const canPublish = model.hasUnpublishedChanges && !dirty && model.problems.length === 0 && !model.conflict
   return h.header
@@ -581,6 +628,11 @@ const TopBar = (h: H, model: Editing) => {
     .children(
       SaveStatus(h, model),
       h.div.class("ml-auto flex items-center gap-3").children(
+        h.a
+          .attr("href", previewHref(model, route))
+          .attr("title", "See the saved draft as the site will show it")
+          .class(buttonClasses("ghost"))
+          .children(Icon(h, "eye"), h.span.class("hidden sm:inline").children("Preview")),
         model.hasUnpublishedChanges
           ? h.span.class("hidden items-center gap-2 text-xs text-muted sm:inline-flex").children(
             StatusDot(h, "warning"),
@@ -725,7 +777,15 @@ const Missing = (h: H, back: string, label: string) =>
     h.a.attr("href", back).class("text-sm text-accent hover:underline").children(label)
   )
 
-const AreaView = (h: H, model: Editing, route: AdminRoute) => {
+/** The saved draft as the site, full width, under a bar back to the admin. */
+const Preview = (h: H, model: Editing, route: PreviewRoute) =>
+  h.div.children(
+    PreviewBar(h, { route, back: AdminRoute.Admin.href(), dirty: isDirty(model) || model.saving }),
+    // A new revision mounts a new pane, which fetches the new draft.
+    PreviewPane(h, { key: `preview-${model.revision}`, props: { route } })
+  )
+
+const AreaView = (h: H, model: Editing, route: Exclude<AdminRoute, PreviewRoute>) => {
   const { content } = model
   if (route._tag === "Admin") return Overview(h, model)
   if (route._tag === "AdminItem") {

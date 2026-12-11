@@ -47,29 +47,27 @@ Scroll reveal and progress bar, hero entrance, typing prompt, pointer spotlight,
 cover/title morph, command palette (Ctrl/⌘ K, also the mobile menu), active section in nav, gallery
 lightbox, git graph experience, gap-free project bento (`bento.ts`).
 
-### 🟡 4. Admin — in progress
+### ✅ 4. Admin
 
-Done (`src/admin/`, lazy chunk ≈ 122 KB, browser-only):
+`src/admin/`, a lazy chunk (≈ 132 KB) that runs only in the browser.
 
 - Login: one password, Argon2id hash in `ADMIN_PASSWORD_HASH` (`pnpm admin:hash`), session cookie
   (`HttpOnly; Secure; SameSite=Strict`, 14 days, token SHA-256 in `admin_sessions`), failed-attempt
   limit (5 per address, 30 overall, per 15 min). Admin API: `AdminApi` with the `AdminAuth` middleware.
 - Draft editing for every area (settings, profile, sections, experiences, projects, skills, pages),
-  EN/FR side by side with missing-translation warnings; tag inputs; icon field with suggestions.
+  EN/FR side by side with missing-translation warnings; tag inputs; icon picker (searchable grid
+  of the bundled icons). The working copy uses the unchecked model (`Editing` in `Content.ts`).
 - Autosave (pause in typing, or Ctrl/⌘ S), content-model problems listed with links, conflict
   handling (another tab), re-login in place when the session ends, warning before leaving unsaved.
 - Markdown editor with live preview and per-line problems (parsed in the admin chunk).
-- Media library and picker with upload (cover, gallery, photo), "in use" marks, copy Markdown.
-- Publish with note, releases list, restore; unpublished-changes indicator.
-
-Left:
-
-- Preview the draft on the real public pages (idea: a keyed `Component.provide` with its own
-  `Query.layer()` cache and a `GetContent` fed from the draft).
-- Delete unused media (MediaStore has no delete yet).
-- Dev-only: the DevTools message log warns "failed to encode" while a slug is invalid mid-edit
-  (the editing Model uses the checked `SiteContent` schema). Harmless; an unchecked schema would silence it.
-- Tests for the admin components (Stories/Scenes), beyond the API tests.
+- Media library and picker with upload (cover, gallery, photo); usage per image (draft, releases);
+  delete for images nothing uses (images in a release stay, so it can be restored).
+- Publish with note, releases list, restore ("In draft" badge and banner); unpublished-changes
+  indicator. Confirmation popups close on outside click and Escape (`DismissPopups`).
+- Draft preview at `/admin/preview/<locale>/...`: the real public pages from the saved draft
+  (`/api/admin/preview`), with their own query cache; site links stay in the preview.
+- Tests: API end to end (auth, limits, draft, releases, media rules), autosave flow (Story),
+  helpers, routes.
 
 ### ⬜ 5. CV export
 
@@ -86,7 +84,7 @@ Replaces the old `/export` view (A4 sheet, scale, overflow indicator, fit-to-one
 - SEO: per-page meta and Open Graph / social preview images, `hreflang` alternates, sitemap.xml,
   robots.txt, canonical URLs.
 - Performance: send only the current locale in page state (home HTML ≈ 98 KB uncompressed today);
-  trim the client bundle (≈ 516 KB / 177 KB gz: Effect runtime + HttpApi client; consider a plain
+  trim the client bundle (≈ 525 KB / 181 KB gz: Effect runtime + HttpApi client; consider a plain
   `fetch` + Schema client); smaller Docker image (≈ 470 MB).
 - `/` redirect is a permanent 301 to `/en`: switch to 302 if adding Accept-Language detection.
 - Browser Back from a project page: the morph targets the pre-restore scroll position (in-page
