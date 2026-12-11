@@ -79,15 +79,37 @@ export class ContentStore extends Context.Service<ContentStore, {
           content
         }))
 
-      // Drafts and releases are encoded by the same Schema, so equal content
-      // encodes to the same string.
-      const draftInfo = (draft: DraftRow | undefined, latest: Option.Option<ReleaseRow>): DraftInfo => ({
-        revision: draft?.revision ?? 0,
-        updatedAt: draft?.updated_at ?? "",
-        hasUnpublishedChanges: Option.match(latest, {
-          onNone: () => draft !== undefined,
-          onSome: (release) => draft !== undefined && draft.content !== release.content
-        })
+      // Content stored under an older model can spell the same content
+      // differently (a field added since, with its default, is missing from the
+      // JSON). Compare both through the current model; a stored string is
+      // re-encoded at most once.
+      const canonicalCache = new Map<string, string>()
+      const canonical = (json: string) => {
+        const cached = canonicalCache.get(json)
+        if (cached !== undefined) return Effect.succeed(cached)
+        return decodeContent(json).pipe(
+          Effect.flatMap(encodeContent),
+          Effect.tap((encoded) =>
+            Effect.sync(() => {
+              if (canonicalCache.size > 8) canonicalCache.clear()
+              canonicalCache.set(json, encoded)
+            })
+          ),
+          // Content that doesn't decode is compared as stored.
+          Effect.orElseSucceed(() => json)
+        )
+      }
+
+      const draftInfo = Effect.fnUntraced(function*(draft: DraftRow | undefined, latest: Option.Option<ReleaseRow>) {
+        const changed = Option.isNone(latest)
+          ? draft !== undefined
+          : draft !== undefined && draft.content !== latest.value.content &&
+            (yield* canonical(draft.content)) !== (yield* canonical(latest.value.content))
+        return {
+          revision: draft?.revision ?? 0,
+          updatedAt: draft?.updated_at ?? "",
+          hasUnpublishedChanges: changed
+        } satisfies DraftInfo
       })
 
       const readDraftRow = Effect.map(
@@ -99,7 +121,7 @@ export class ContentStore extends Context.Service<ContentStore, {
         const row = yield* readDraftRow
         const latest = yield* latestReleaseRow
         const content = row === undefined ? emptySiteContent : yield* decodeContent(row.content)
-        return { info: draftInfo(row, latest), content }
+        return { info: yield* draftInfo(row, latest), content }
       }).pipe(Effect.catch(fail("Could not read the draft")))
 
       const writeDraft = Effect.fnUntraced(function*(expectedRevision: number, encoded: string) {
@@ -119,7 +141,7 @@ export class ContentStore extends Context.Service<ContentStore, {
             updated_at = excluded.updated_at
         `
         const latest = yield* latestReleaseRow
-        return draftInfo({ revision, content: encoded, updated_at: updatedAt }, latest)
+        return yield* draftInfo({ revision, content: encoded, updated_at: updatedAt }, latest)
       })
 
       const saveDraft = Effect.fn("ContentStore.saveDraft")(

@@ -4,7 +4,7 @@ import { languageName, uiText } from "#domain/UiText"
 import type { Html } from "effect/ui/html"
 import { Icon } from "../Icon.ts"
 import { MediaImage } from "../MediaImage.ts"
-import { BentoGrid, ButtonLink, Label, Prompt, Tile } from "../primitives.ts"
+import { BentoGrid, ButtonLink, Label, Prompt, StatusDot, Tile } from "../primitives.ts"
 import { localizeHref, Prose } from "../Prose.ts"
 import { RoleTicker } from "../RoleTicker.ts"
 
@@ -13,6 +13,22 @@ export const cvHref = (locale: Locale) => `/cv/${locale}`
 
 /** Contact links (mailto/tel) become buttons; the others become link tiles. */
 const isContact = (href: string) => href.startsWith("mailto:") || href.startsWith("tel:")
+
+/**
+ * "Open to new opportunities": a pill with a pulsing green dot. A link to
+ * the first contact (usually the email) when there is one.
+ */
+const Availability = <M>(h: Html.H<M>, label: string, href: string | undefined) => {
+  const pill = href === undefined ? h.span : h.a.attr("href", href)
+  return pill
+    .attr("style", "--i: 1")
+    .class(
+      `enter inline-flex items-center gap-2 rounded-full border border-success/30 bg-success/10 px-3 py-1 text-xs font-medium text-success ${
+        href === undefined ? "" : "transition hover:border-success/60 hover:bg-success/15"
+      }`
+    )
+    .children(StatusDot(h, "success"), label)
+}
 
 export const Hero = <M>(
   h: Html.H<M>,
@@ -44,10 +60,16 @@ export const Hero = <M>(
             h.div
               .class("flex flex-col gap-4")
               .children(
-                Prompt(h, { path: "~", command: "whoami", typing: true }),
+                h.div.class("flex flex-wrap items-center justify-between gap-3").children(
+                  Prompt(h, { path: "~", command: "whoami", typing: true }),
+                  profile.availability.open
+                    ? Availability(h, profile.availability.label[locale], contacts[0]?.href)
+                    : null
+                ),
                 h.h1
                   .attr("id", `${options.id}-title`)
-                  .class("text-4xl font-semibold tracking-tight text-fg sm:text-5xl lg:text-6xl")
+                  // A blinking terminal cursor after the name.
+                  .class("caret text-4xl font-semibold tracking-tight text-fg sm:text-5xl lg:text-6xl")
                   .children(profile.name),
                 h.p
                   .class("font-mono text-lg text-gradient sm:text-xl")

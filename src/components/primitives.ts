@@ -6,6 +6,7 @@
  * Styling uses only the semantic tokens from `src/theme.css`.
  */
 import type { Html } from "effect/ui/html"
+import { TypeOnView } from "./browser.ts"
 import { Icon } from "./Icon.ts"
 
 // ---------------------------------------------------------------------------
@@ -53,11 +54,12 @@ export const LinkTile = <M>(h: Html.H<M>, href: string, options: Omit<TileOption
 /**
  * A terminal prompt line: `~/projects $ ls`. `path` is the working directory,
  * `command` what was typed. Decorative, so hidden from screen readers; pair
- * it with a real heading.
+ * it with a real heading. `typing` types the command out: `true` on load
+ * (above the fold), `"on-view"` when it scrolls into view.
  */
 export const Prompt = <M>(
   h: Html.H<M>,
-  options: { readonly path: string; readonly command?: string; readonly typing?: boolean }
+  options: { readonly path: string; readonly command?: string; readonly typing?: boolean | "on-view" }
 ) =>
   h.p
     .attr("aria-hidden", "true")
@@ -72,6 +74,12 @@ export const Prompt = <M>(
           .attr("style", `--chars: ${options.command.length}`)
           .class("typing text-muted")
           .children(options.command)
+        : options.typing === "on-view"
+        ? h.span
+          .attr("style", `--chars: ${options.command.length}`)
+          .class("typing-on-view text-muted")
+          .onMount(TypeOnView({}))
+          .children(options.command)
         : h.span.class("text-muted").children(options.command)
     )
 
@@ -83,7 +91,7 @@ export const SectionHeading = <M>(
   h.header
     .class("reveal mb-4 flex flex-col gap-1")
     .children(
-      Prompt(h, { path: `~/${options.id}`, command: options.command ?? "ls" }),
+      Prompt(h, { path: `~/${options.id}`, command: options.command ?? "ls", typing: "on-view" }),
       h.h2
         .attr("id", `${options.id}-title`)
         .class("text-2xl font-semibold tracking-tight text-fg")

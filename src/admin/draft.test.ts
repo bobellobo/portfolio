@@ -1,4 +1,4 @@
-import { emptyCv, emptySiteContent, SiteContent } from "#domain/Content"
+import { defaultAvailability, emptyCv, emptySiteContent, SiteContent } from "#domain/Content"
 import { describe, expect, it } from "@effect/vitest"
 import { Schema } from "effect"
 import { missingLocale, moveItem, newProject, newSection, problemsOf, slugify, unusedId } from "./draft.ts"
@@ -56,6 +56,13 @@ describe("content model", () => {
   it("decodes content stored before the CV existed with the empty CV", () => {
     const { cv: _, ...stored } = emptySiteContent
     expect(Schema.decodeSync(SiteContent)(stored).cv).toEqual(emptyCv)
+  })
+
+  it("decodes a profile stored before availability existed with the badge off", () => {
+    const { availability: _, ...profile } = emptySiteContent.profile
+    expect(Schema.decodeSync(SiteContent)({ ...emptySiteContent, profile }).profile.availability).toEqual(
+      defaultAvailability
+    )
   })
 
   it("decodes a CV stored before it had links with the profile's links (none of its own)", () => {

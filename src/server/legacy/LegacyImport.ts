@@ -14,7 +14,7 @@ import type {
   SkillGroup,
   YearMonth
 } from "../../domain/Content.ts"
-import { emptyCv, SiteContent as SiteContentSchema } from "../../domain/Content.ts"
+import { defaultAvailability, emptyCv, SiteContent as SiteContentSchema } from "../../domain/Content.ts"
 import type { MediaId } from "../../domain/Media.ts"
 
 // ---------------------------------------------------------------------------
@@ -341,7 +341,8 @@ export const fromLegacy = (legacy: Legacy, media: ReadonlyMap<string, MediaId>) 
           code: toLanguage(language.code),
           level: { en: language.level, fr: t.fr.overview.spokenLanguages[index]?.level ?? language.level }
         })),
-        links
+        links,
+        availability: defaultAvailability
       },
       sections,
       experiences,

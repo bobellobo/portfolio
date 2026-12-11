@@ -3,6 +3,7 @@ import { emptySiteContent, type SiteContent } from "#domain/Content"
 import { NodeServices } from "@effect/platform-node"
 import { assert, describe, it } from "@effect/vitest"
 import { ConfigProvider, Effect, Layer, Option } from "effect"
+import { SqlClient } from "effect/sql"
 import { mkdtempSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
@@ -71,6 +72,22 @@ describe("ContentStore", () => {
       assert.strictEqual((yield* source.published).profile.name, "B")
       assert.deepStrictEqual((yield* store.releases).map((r) => r.id), [2, 1])
     }).pipe(Effect.provide(TestSource)))
+
+  it.effect("treats content stored under an older model as equal to the same content now", () =>
+    Effect.gen(function*() {
+      const store = yield* ContentStore
+      const sql = yield* SqlClient.SqlClient
+      const content = named("Ada")
+      // A release written before `cv` and `profile.availability` existed.
+      const { cv: _cv, ...rest } = content
+      const { availability: _availability, ...profile } = content.profile
+      yield* sql`INSERT INTO releases (content, note, created_at)
+        VALUES (${JSON.stringify({ ...rest, profile })}, ${null}, ${"2026-01-01T00:00:00.000Z"})`
+      const info = yield* store.saveDraft(0, content)
+      assert.isFalse(info.hasUnpublishedChanges)
+      const changed = yield* store.saveDraft(1, named("Bo"))
+      assert.isTrue(changed.hasUnpublishedChanges)
+    }).pipe(Effect.provide(TestStore)))
 
   it.effect("restores a release into the draft", () =>
     Effect.gen(function*() {

@@ -74,6 +74,18 @@ export const Settings = Schema.Struct({
 })
 export type Settings = typeof Settings.Type
 
+/** "Open to new opportunities": a pulsing badge in the hero while `open`. */
+export const Availability = Schema.Struct({
+  open: Schema.Boolean,
+  label: Text
+})
+export type Availability = typeof Availability.Type
+
+export const defaultAvailability: Availability = {
+  open: false,
+  label: { en: "Open to new opportunities", fr: "Ouvert à de nouvelles opportunités" }
+}
+
 /** Ids within one list must be unique. */
 const uniqueBy = <A>(key: (a: A) => string, what: string) =>
   Schema.makeFilter<ReadonlyArray<A>>((items) => {
@@ -143,7 +155,9 @@ const contentModel = <M extends Schema.Top>(markdown: M, rules: Rules = checked)
     photoAlt: Text,
     languages: Schema.Array(SpokenLanguage),
     /** Contact and external links (email, phone, LinkedIn, GitHub, school...). */
-    links: Schema.Array(Link)
+    links: Schema.Array(Link),
+    // Profiles stored before this setting existed load with it off.
+    availability: Availability.pipe(Schema.withDecodingDefaultKey(Effect.succeed(defaultAvailability)))
   })
 
   const ExperienceHighlight = Schema.Struct({
@@ -371,7 +385,8 @@ export const emptySiteContent: SiteContent = {
     photo: null,
     photoAlt: emptyText,
     languages: [],
-    links: []
+    links: [],
+    availability: defaultAvailability
   },
   sections: [{ _tag: "Hero", id: "home", visible: true }],
   experiences: [],

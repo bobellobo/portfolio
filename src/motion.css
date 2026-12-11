@@ -105,6 +105,25 @@
   }
 }
 
+/* The same, started when the element scrolls into view (the TypeOnView
+   mount sets `data-typing`). Without the mount, the text just shows. */
+@utility typing-on-view {
+  display: inline-block;
+  overflow: hidden;
+  white-space: nowrap;
+  vertical-align: bottom;
+
+  @media (prefers-reduced-motion: no-preference) {
+    &[data-typing="waiting"] {
+      width: 0;
+    }
+    &[data-typing="run"] {
+      width: 0;
+      animation: type-in calc(var(--chars, 8) * 55ms) steps(var(--chars, 8), end) 150ms forwards;
+    }
+  }
+}
+
 @keyframes type-in {
   to {
     width: calc(var(--chars, 8) * 1ch);

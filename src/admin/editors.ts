@@ -206,6 +206,21 @@ export const ProfileEditor = <M>(h: Html.H<M>, profile: Profile, onChange: (prof
         Markdown(h, "profile-bio", { label: "Bio", value: profile.bio, rows: 6 }, (bio) =>
           onChange({ ...profile, bio }))
       ),
+      Panel(h, "Availability", "A pulsing badge at the top of the hero, linking to your first contact.").children(
+        Toggle(h, {
+          label: "Open to new opportunities",
+          checked: profile.availability.open,
+          hint: "Shown on the site once published.",
+          onChange: (open) =>
+            onChange({ ...profile, availability: { ...profile.availability, open } })
+        }),
+        LocalizedField(h, {
+          label: "Badge text",
+          value: profile.availability.label,
+          onChange: (label) =>
+            onChange({ ...profile, availability: { ...profile.availability, label } })
+        })
+      ),
       Panel(h, "Photo").children(
         Image(h, "profile-photo", { label: "Photo", value: profile.photo }, (photo) =>
           onChange({ ...profile, photo })),
@@ -225,8 +240,7 @@ export const ProfileEditor = <M>(h: Html.H<M>, profile: Profile, onChange: (prof
             onChange({ ...profile, languages }),
           create: () => ({ code: "", level: emptyText }),
           addLabel: "Add a language",
-          itemName: (language) =>
-            language.code || "language",
+          itemName: (language) => language.code || "language",
           render: (language, _index, set) =>
             h.div.class("grid gap-3 sm:grid-cols-[8rem_1fr]").children(
               TextField(h, {
@@ -234,8 +248,7 @@ export const ProfileEditor = <M>(h: Html.H<M>, profile: Profile, onChange: (prof
                 value: language.code,
                 mono: true,
                 placeholder: "fr",
-                onChange: (code) =>
-                  set({ ...language, code: code.trim().toLowerCase() })
+                onChange: (code) => set({ ...language, code: code.trim().toLowerCase() })
               }),
               LocalizedField(h, {
                 label: "Level",

@@ -95,7 +95,8 @@ Rendering rules:
 ## Motion and interactions
 
 - **CSS first** (`src/motion.css`): `reveal` (scroll-driven, on view), `enter` (load entrance,
-  stagger with `style="--i: n"`), `typing` (`--chars`), `scroll-progress`, `spotlight`. All are
+  stagger with `style="--i: n"`), `typing` (`--chars`; `typing-on-view` + the `TypeOnView` mount types
+  when scrolled into view, as section prompts do), `scroll-progress`, `spotlight`. All are
   progressive enhancement and disabled under `prefers-reduced-motion`. Prefer them over JS: they
   can't break hydration.
 - **Page transitions**: `App` calls `.viewTransition(types)` on route changes (`transitionOf`:
@@ -128,6 +129,8 @@ experiences, projects, skill groups and pages collections. Visitor-facing text i
 - **Changing the model**: stored drafts and releases are decoded with the current Schema. A breaking
   change (renamed or required field) needs a data migration in `src/server/migrations/` that rewrites
   the JSON in `draft` and `releases`, or a Schema default for the new field.
+  "Unpublished changes" compares draft and release re-encoded through the current model, so a
+  new field with a default doesn't count as a change.
 - **Media**: `MediaStore` converts uploads to WebP (max 1920px), names them by content hash, stores
   them in `MEDIA_DIR` (default `data/media`), and serves them at `/media/<id>.webp`.
 - **Legacy import**: `pnpm content:import ../resume/content --publish` (read-only on the old repo).

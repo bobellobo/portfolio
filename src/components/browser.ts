@@ -78,6 +78,31 @@ export const PlaceScroll = Mount.make(
 )
 
 /**
+ * Types a `typing-on-view` prompt out once it scrolls into view: hides it
+ * while it's below the fold, then starts the animation (see motion.css).
+ * Does nothing under `prefers-reduced-motion`, so the text simply shows.
+ */
+export const TypeOnView = Mount.make("TypeOnView", {}, (node: HTMLElement) =>
+  Effect.acquireRelease(
+    Effect.sync(() => {
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) return undefined
+      node.dataset["typing"] = "waiting"
+      const observer = new IntersectionObserver(
+        (entries) => {
+          if (!entries.some((entry) => entry.isIntersecting)) return
+          node.dataset["typing"] = "run"
+          observer.disconnect()
+        },
+        // A fifth of the way up the screen: its heading (`reveal`) has faded in by then.
+        { rootMargin: "0px 0px -20% 0px" }
+      )
+      observer.observe(node)
+      return observer
+    }),
+    (observer) => Effect.sync(() => observer?.disconnect())
+  ).pipe(Effect.andThen(Effect.never)))
+
+/**
  * Pointer spotlight: while the pointer moves over a `[data-spotlight]`
  * element inside this one, sets `--mx` / `--my` on it (see `spotlight` in
  * motion.css). One listener for the whole page; touch input is ignored.
