@@ -195,6 +195,28 @@ export class RestoreRelease extends Command.Service<RestoreRelease>()("admin/Res
   }))
 }
 
+/** Throws away every change since the last publish: the live release becomes the draft again. */
+export class DiscardDraft extends Command.Service<DiscardDraft>()("admin/DiscardDraft", {
+  success: AdminDraft,
+  error: AdminError,
+  invalidates: () => [GetMediaUsage]
+}) {
+  static readonly layer = this.toLayer(Effect.gen(function*() {
+    const client = yield* AdminClient
+    return () =>
+      Effect.gen(function*() {
+        const [live] = yield* client.admin.releases()
+        if (live === undefined) {
+          return yield* new RequestFailed({
+            reason: "Nothing is published yet: there's no live version to go back to."
+          })
+        }
+        yield* client.admin.restore({ params: { id: live.id } })
+        return yield* client.admin.draft()
+      }).pipe(keeping("RequestFailed"))
+  }))
+}
+
 /** Larger files are refused before upload. The server resizes to 1920 px anyway. */
 export const MAX_UPLOAD_BYTES = 25 * 1024 * 1024
 
@@ -242,5 +264,6 @@ export const AdminRequests = Layer.mergeAll(
   SaveDraft.layer,
   Publish.layer,
   RestoreRelease.layer,
+  DiscardDraft.layer,
   UploadMedia.layer
 ).pipe(Layer.provide(AdminClient.layer))

@@ -49,7 +49,7 @@ import { failureText } from "./MediaField.ts"
 import { MediaLibrary } from "./MediaLibrary.ts"
 import { PreviewBar, PreviewPane } from "./PreviewPane.ts"
 import { formatDateTime, ReleasesPage } from "./ReleasesPage.ts"
-import { AdminRequests, LoadDraft, Publish, SaveDraft, SignOut } from "./requests.ts"
+import { AdminRequests, DiscardDraft, LoadDraft, Publish, SaveDraft, SignOut } from "./requests.ts"
 
 // ---------------------------------------------------------------------------
 // Model
@@ -83,6 +83,8 @@ const Editing = Schema.Struct({
   /** Why the content model rejects the draft, found when saving. */
   problems: Schema.Array(ProblemSchema),
   sessionExpired: Schema.Boolean,
+  /** Going back to the live release is in progress. */
+  discarding: Schema.Boolean,
   publish: PublishState,
   notice: Schema.NullOr(Notice)
 })
@@ -109,6 +111,7 @@ const ready = (draft: AdminDraft, edits = 0): AdminModel =>
     conflict: false,
     problems: [],
     sessionExpired: false,
+    discarding: false,
     publish: { _tag: "Closed" },
     notice: null
   })
@@ -158,6 +161,9 @@ export const AdminMessage = UiSchema.TaggedEnum({
   SucceededPublish: { release: ReleaseInfo },
   FailedPublish: { reason: Schema.String },
   RestoredRelease: { draft: AdminDraft, id: Schema.Int },
+  ClickedDiscard: {},
+  SucceededDiscard: { draft: AdminDraft },
+  FailedDiscard: { reason: Schema.String },
 
   ElapsedNotice: {},
   ClickedDismissNotice: {}
@@ -166,7 +172,7 @@ export type AdminMessage = typeof AdminMessage.Type
 
 /** Restarted by every edit: the save happens once typing pauses. */
 export const WaitBeforeSave = Command.make("admin/WaitBeforeSave", { mode: "switch" }, () => Effect.sleep("800 millis"))
-const WaitBeforeHidingNotice = Command.make(
+export const WaitBeforeHidingNotice = Command.make(
   "admin/WaitBeforeHidingNotice",
   { mode: "switch" },
   () => Effect.sleep("6 seconds")
@@ -410,6 +416,27 @@ export const AdminAppNoDeps = Html.component({
           : $.model
       },
 
+      // A pending save would write the discarded edits back: stop its timer.
+      ClickedDiscard: () =>
+        model.saving || model.discarding ? $.model : set({ discarding: true }).run(
+          Command.interrupt(WaitBeforeSave),
+          DiscardDraft.make().pipe(Command.match({
+            onSuccess: (draft) => AdminMessage.SucceededDiscard({ draft }),
+            onFailure: (error) => AdminMessage.FailedDiscard({ reason: failureText(error) })
+          }))
+        ),
+      SucceededDiscard: ({ draft }) => {
+        const next = ready(draft, model.edits)
+        return next._tag === "Ready"
+          ? $.set(AdminModel.Ready({
+            ...next,
+            notice: { tone: "success", text: "Changes discarded: the draft matches the live site again." }
+          })).run(WaitBeforeHidingNotice.make().pipe(Command.map(() => AdminMessage.ElapsedNotice())))
+          : $.model
+      },
+      FailedDiscard: ({ reason }) =>
+        notify({ discarding: false }, { tone: "danger", text: `Couldn't discard: ${reason}` }),
+
       ElapsedNotice: () => set({ notice: null }),
       ClickedDismissNotice: () => set({ notice: null })
     })
@@ -642,6 +669,7 @@ const TopBar = (h: H, model: Editing, route: AdminRoute) => {
             StatusDot(h, "success"),
             "Live"
           ),
+        model.hasUnpublishedChanges || isDirty(model) ? DiscardButton(h, model) : null,
         h.button
           .attr("type", "button")
           .attr(
@@ -659,6 +687,39 @@ const TopBar = (h: H, model: Editing, route: AdminRoute) => {
       )
     )
 }
+
+/** Back to the live release, behind a confirmation. */
+const DiscardButton = (h: H, model: Editing) =>
+  h.details.attr("data-popup", "").class("relative").children(
+    h.summary
+      .class(
+        `${buttonClasses("ghost")} list-none [&::-webkit-details-marker]:hidden ${
+          model.discarding || model.saving ? "pointer-events-none opacity-50" : ""
+        }`
+      )
+      .attr("title", model.saving ? "Wait for the draft to save" : "Throw away every change since the last publish")
+      .children(
+        Icon(h, model.discarding ? "loader-circle" : "history", `size-4 ${model.discarding ? "animate-spin" : ""}`),
+        h.span.class("hidden sm:inline").children(model.discarding ? "Discarding…" : "Discard")
+      ),
+    h.div
+      .class(
+        "absolute top-full right-0 z-30 mt-2 flex w-72 flex-col gap-2 rounded-control border border-border bg-surface p-3 shadow-tile"
+      )
+      .children(
+        h.p.class("text-sm text-fg").children("Discard all changes?"),
+        h.p.class("text-xs text-muted").children(
+          "The draft goes back to what the site shows now. Changes since the last publish are lost: they're in no release."
+        ),
+        h.button
+          .attr("type", "button")
+          .attr("data-popup-close", "")
+          .class("self-end rounded-md bg-danger px-2.5 py-1 text-xs font-medium text-bg hover:brightness-110")
+          .disabled(model.discarding || model.saving)
+          .on("click", AdminMessage.ClickedDiscard())
+          .children("Discard changes")
+      )
+  )
 
 const ConflictBanner = (h: H) =>
   h.div

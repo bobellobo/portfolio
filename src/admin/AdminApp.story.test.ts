@@ -5,8 +5,8 @@ import { AdminRoute } from "#routes"
 import { assert, describe, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { Story } from "effect/ui/testing"
-import { AdminAppNoDeps, AdminMessage, type AdminModel, WaitBeforeSave } from "./AdminApp.ts"
-import { LoadDraft, SaveDraft } from "./requests.ts"
+import { AdminAppNoDeps, AdminMessage, type AdminModel, WaitBeforeHidingNotice, WaitBeforeSave } from "./AdminApp.ts"
+import { DiscardDraft, LoadDraft, SaveDraft } from "./requests.ts"
 
 const route = AdminRoute.Admin()
 const content: SiteContent = { ...emptySiteContent, profile: { ...emptySiteContent.profile, name: "Ada" } }
@@ -115,5 +115,25 @@ describe("AdminApp", () => {
       s.resolve(WaitBeforeSave, undefined)
       s.resolve(SaveDraft, { info: saved(4), edits: 1 })
       assert.strictEqual(ready(s.model).savedEdits, 1)
+    }))
+
+  it.effect("discards every change: the draft goes back to the live release", () =>
+    Effect.gen(function*() {
+      const s = yield* loaded
+      s.send(AdminMessage.EditedProfile({ profile: { ...content.profile, name: "Discard me" } }))
+      s.send(AdminMessage.ClickedDiscard())
+      // The save timer is stopped, so the edit can't be written back after the discard.
+      assert.deepStrictEqual(s.interrupted.map((command) => command.name), ["admin/WaitBeforeSave"])
+      assert.isTrue(ready(s.model).discarding)
+      s.resolve(DiscardDraft, { ...draft, info: { ...draft.info, revision: 7 } })
+      const model = ready(s.model)
+      assert.strictEqual(model.content.profile.name, "Ada")
+      assert.strictEqual(model.revision, 7)
+      assert.isFalse(model.discarding)
+      assert.strictEqual(model.edits, model.savedEdits)
+      assert.isFalse(model.hasUnpublishedChanges)
+      assert.match(model.notice?.text ?? "", /discarded/)
+      s.resolve(WaitBeforeHidingNotice, undefined)
+      assert.isNull(ready(s.model).notice)
     }))
 })
