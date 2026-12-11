@@ -21,6 +21,8 @@ export const PaletteItem = Schema.Struct({
   /** Where a link goes, or the action a button runs. */
   target: Schema.TaggedUnion({
     Link: { href: Schema.String },
+    /** A file the server serves, such as the CV: downloaded, never routed. */
+    Download: { href: Schema.String },
     ToggleTheme: {},
     Copy: { text: Schema.String, done: Schema.String }
   })
@@ -91,6 +93,7 @@ export const CommandPalette = Html.component({
       switch (item.target._tag) {
         // The link's own click navigates; the palette just closes.
         case "Link":
+        case "Download":
           return $.emit(CommandPaletteEvents.RequestedClose())
         case "ToggleTheme":
           return $.run(ToggleTheme.make({}).pipe(Command.asNoop))
@@ -176,7 +179,11 @@ export const CommandPalette = Html.component({
                       const active = index === model.highlighted
                       // Every entry is an <a>: links carry an href (the Router
                       // handles the click), actions don't.
-                      const anchor = item.target._tag === "Link" ? h.a.attr("href", item.target.href) : h.a
+                      const anchor = item.target._tag === "Link"
+                        ? h.a.attr("href", item.target.href)
+                        : item.target._tag === "Download"
+                        ? h.a.attr("href", item.target.href).attr("download", "")
+                        : h.a
                       const base = anchor
                         .attr("role", "option")
                         .attr("aria-selected", active ? "true" : "false")

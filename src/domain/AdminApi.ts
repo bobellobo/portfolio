@@ -16,7 +16,7 @@ import {
   HttpApiSecurity
 } from "effect/http-api"
 import { PublishedContent, SiteContent } from "./Content.ts"
-import { Media, MediaId } from "./Media.ts"
+import { DocumentId, Media, MediaId } from "./Media.ts"
 import { ContentStoreError, DraftInfo, ReleaseInfo, ReleaseNotFound, RevisionConflict } from "./Release.ts"
 
 // ---------------------------------------------------------------------------
@@ -40,6 +40,11 @@ export class LoginUnavailable extends Schema.TaggedError<LoginUnavailable>()("Lo
 
 /** The upload isn't an image the server can read. */
 export class MediaRejected extends Schema.TaggedError<MediaRejected>()("MediaRejected", {
+  reason: Schema.String
+}, { httpApiStatus: 422 }) {}
+
+/** The upload isn't a PDF the server accepts (the CV). */
+export class DocumentRejected extends Schema.TaggedError<DocumentRejected>()("DocumentRejected", {
   reason: Schema.String
 }, { httpApiStatus: 422 }) {}
 
@@ -139,6 +144,12 @@ export class AdminApi extends HttpApi.make("admin").add(
       params: { id: MediaId },
       success: HttpApiSchema.NoContent,
       error: [MediaInUse, StoreError]
+    }),
+    /** Stores a CV PDF; the draft then refers to it in `cv.files`. */
+    HttpApiEndpoint.post("uploadCv", "/api/admin/cv", {
+      payload: Schema.Uint8Array.pipe(HttpApiSchema.asUint8Array({ contentType: "application/pdf" })),
+      success: Schema.Struct({ id: DocumentId }),
+      error: DocumentRejected
     }),
     HttpApiEndpoint.post("upload", "/api/admin/media", {
       query: { name: Schema.String },

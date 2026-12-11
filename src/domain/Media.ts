@@ -22,3 +22,14 @@ export type Media = typeof Media.Type
 
 /** URL of a media file, the same on the server and in the browser. */
 export const mediaUrl = (id: MediaId): string => `/media/${id}.webp`
+
+/**
+ * An uploaded PDF (the CV), named by a hash of its bytes and served at
+ * `/files/<id>.pdf`. Never changes, so it's cached for a year.
+ */
+export const DocumentId = Schema.String.check(
+  Schema.isPattern(/^[a-z0-9]{8,32}$/, { message: "Invalid document id" })
+).pipe(Schema.brand("DocumentId"))
+export type DocumentId = typeof DocumentId.Type
+
+export const documentUrl = (id: DocumentId): string => `/files/${id}.pdf`

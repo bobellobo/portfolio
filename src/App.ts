@@ -1,5 +1,6 @@
 import { SpotlightPointer } from "#components/browser"
 import type { PaletteItem } from "#components/CommandPalette"
+import { cvHref } from "#components/sections/Hero"
 import { SiteFooter } from "#components/SiteFooter"
 import { SiteHeader } from "#components/SiteHeader"
 import { NotFoundScreen } from "#components/states"
@@ -74,6 +75,16 @@ const paletteItems = (content: PublishedContent, locale: Locale): ReadonlyArray<
       icon: "file-text",
       target: { _tag: "Link", href: AppRoute.Page.href({ params: { locale, slug: page.slug } }) }
     })),
+    ...(content.cv[locale]
+      ? [{
+        id: "download-cv",
+        group: t.paletteActions,
+        label: t.downloadCv,
+        keywords: "cv resume pdf curriculum",
+        icon: "download",
+        target: { _tag: "Download" as const, href: cvHref(locale) }
+      }]
+      : []),
     ...(email === undefined ? [] : [{
       id: "copy-email",
       group: t.paletteActions,

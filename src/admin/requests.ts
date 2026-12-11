@@ -18,7 +18,7 @@ import {
   WrongPassword
 } from "#domain/AdminApi"
 import { SiteContent } from "#domain/Content"
-import { Media, MediaId } from "#domain/Media"
+import { DocumentId, Media, MediaId } from "#domain/Media"
 import { DraftInfo, ReleaseInfo, RevisionConflict } from "#domain/Release"
 import { Context, Effect, Layer, Redacted, Schema } from "effect"
 import { FetchHttpClient } from "effect/http"
@@ -252,6 +252,27 @@ export class DeleteMedia extends Command.Service<DeleteMedia>()("admin/DeleteMed
   }))
 }
 
+/** Uploads a CV PDF and returns its id, for `cv.files`. */
+export class UploadCv extends Command.Service<UploadCv>()("admin/UploadCv", {
+  args: { file: Schema.instanceOf(File) },
+  success: DocumentId,
+  error: AdminError
+}) {
+  static readonly layer = this.toLayer(Effect.gen(function*() {
+    const client = yield* AdminClient
+    return ({ file }) =>
+      Effect.gen(function*() {
+        const bytes = yield* HtmlFiles.readAsBytes(file).pipe(
+          Effect.mapError(() => new RequestFailed({ reason: `${file.name} couldn't be read.` }))
+        )
+        const { id } = yield* client.admin.uploadCv({ payload: bytes }).pipe(
+          Effect.catchTag("DocumentRejected", (error) => Effect.fail(new RequestFailed({ reason: error.reason })))
+        )
+        return id
+      }).pipe(keeping("RequestFailed"))
+  }))
+}
+
 /** Every service the admin's Commands and queries need, in the browser. */
 export const AdminRequests = Layer.mergeAll(
   ListReleases.layer,
@@ -265,5 +286,6 @@ export const AdminRequests = Layer.mergeAll(
   Publish.layer,
   RestoreRelease.layer,
   DiscardDraft.layer,
+  UploadCv.layer,
   UploadMedia.layer
 ).pipe(Layer.provide(AdminClient.layer))

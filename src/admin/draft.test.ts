@@ -1,5 +1,6 @@
-import { emptySiteContent, type SiteContent } from "#domain/Content"
+import { emptyCv, emptySiteContent, SiteContent } from "#domain/Content"
 import { describe, expect, it } from "@effect/vitest"
+import { Schema } from "effect"
 import { missingLocale, moveItem, newProject, newSection, problemsOf, slugify, unusedId } from "./draft.ts"
 import { addTags } from "./TagsField.ts"
 
@@ -48,5 +49,19 @@ describe("draft helpers", () => {
 describe("tags", () => {
   it("adds comma-separated tags, skipping blanks and duplicates", () => {
     expect(addTags(["React"], " Vue, ,React,  Svelte ")).toEqual(["React", "Vue", "Svelte"])
+  })
+})
+
+describe("content model", () => {
+  it("decodes content stored before the CV existed with the empty CV", () => {
+    const { cv: _, ...stored } = emptySiteContent
+    expect(Schema.decodeSync(SiteContent)(stored).cv).toEqual(emptyCv)
+  })
+
+  it("decodes a CV stored before it had links with the profile's links (none of its own)", () => {
+    const { links: _, ...storedCv } = emptyCv
+    const decoded = Schema.decodeSync(SiteContent)({ ...emptySiteContent, cv: { ...storedCv, projects: ["x"] } })
+    expect(decoded.cv.links).toEqual([])
+    expect(decoded.cv.projects).toEqual(["x"])
   })
 })

@@ -12,7 +12,8 @@ export const AdminArea = Schema.Literals([
   "skills",
   "pages",
   "media",
-  "releases"
+  "releases",
+  "cv"
 ])
 export type AdminArea = typeof AdminArea.Type
 

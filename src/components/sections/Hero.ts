@@ -8,6 +8,9 @@ import { BentoGrid, ButtonLink, Label, Prompt, Tile } from "../primitives.ts"
 import { localizeHref, Prose } from "../Prose.ts"
 import { RoleTicker } from "../RoleTicker.ts"
 
+/** The published CV in a language, served by the server (see `DocumentStore.ts`). */
+export const cvHref = (locale: Locale) => `/cv/${locale}`
+
 /** Contact links (mailto/tel) become buttons; the others become link tiles. */
 const isContact = (href: string) => href.startsWith("mailto:") || href.startsWith("tel:")
 
@@ -60,6 +63,13 @@ export const Hero = <M>(
                     index === 0 ? t.contact : link.label[locale]
                   )
                 ),
+                // `download` keeps the Router off it: the server serves the PDF.
+                content.cv[locale]
+                  ? ButtonLink(h, cvHref(locale), "secondary").attr("download", "").children(
+                    Icon(h, "download"),
+                    t.downloadCv
+                  )
+                  : null,
                 options.projectsHref === undefined ? null : ButtonLink(h, options.projectsHref, "ghost").children(
                   t.viewProjects,
                   Icon(h, "arrow-right")

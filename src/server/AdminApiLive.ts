@@ -1,9 +1,17 @@
 import { Effect, Layer, Redacted } from "effect"
 import { HttpServer, HttpServerRequest } from "effect/http"
 import { HttpApiBuilder } from "effect/http-api"
-import { AdminApi, adminSessionCookie, MediaInUse, MediaRejected, type MediaUsage } from "../domain/AdminApi.ts"
+import {
+  AdminApi,
+  adminSessionCookie,
+  DocumentRejected,
+  MediaInUse,
+  MediaRejected,
+  type MediaUsage
+} from "../domain/AdminApi.ts"
 import { AdminAuthLive, AdminLogin, AdminSessions, clientOf, SESSION_DAYS } from "./AdminAuth.ts"
 import { ContentStore } from "./ContentStore.ts"
+import { DocumentStore } from "./DocumentStore.ts"
 import { MediaStore } from "./MediaStore.ts"
 import { publishContent } from "./publishContent.ts"
 
@@ -41,6 +49,7 @@ const AdminHandlers = HttpApiBuilder.group(
   Effect.fn(function*(handlers) {
     const store = yield* ContentStore
     const media = yield* MediaStore
+    const documents = yield* DocumentStore
     return handlers
       .handle("draft", () => store.draft)
       .handle("preview", () =>
@@ -74,6 +83,11 @@ const AdminHandlers = HttpApiBuilder.group(
           }
           yield* Effect.orDie(media.remove(params.id))
         }))
+      .handle("uploadCv", ({ payload }) =>
+        documents.put(payload).pipe(
+          Effect.map((id) => ({ id })),
+          Effect.mapError((error) => new DocumentRejected({ reason: error.reason }))
+        ))
       .handle("upload", ({ payload, query }) =>
         media.put(payload, query.name).pipe(
           Effect.mapError(() => new MediaRejected({ reason: "This file isn't an image the server can read." }))
@@ -81,7 +95,7 @@ const AdminHandlers = HttpApiBuilder.group(
   })
 )
 
-/** The admin API routes. Needs `ContentStore`, `MediaStore`, `AdminLogin` and `AdminSessions`. */
+/** The admin API routes. Needs `ContentStore`, `MediaStore`, `DocumentStore`, `AdminLogin` and `AdminSessions`. */
 export const AdminApiLive = HttpApiBuilder.layer(AdminApi).pipe(
   Layer.provide([SessionHandlers, AdminHandlers]),
   Layer.provide([AdminAuthLive, HttpServer.layerServices])

@@ -18,6 +18,7 @@ import {
 } from "./AdminAuth.ts"
 import { ContentStore } from "./ContentStore.ts"
 import { layerDatabase } from "./Database.ts"
+import { DocumentRoutes, DocumentStore } from "./DocumentStore.ts"
 import { MediaStore } from "./MediaStore.ts"
 
 const PASSWORD = "correct horse battery staple"
@@ -38,8 +39,8 @@ const testHash = await Effect.gen(function*() {
 
 const makeServer = (config: Record<string, string>) =>
   HttpRouter.toWebHandler(
-    AdminApiLive.pipe(
-      Layer.provide([ContentStore.layer, MediaStore.layer, AdminAuthServices]),
+    Layer.mergeAll(AdminApiLive, DocumentRoutes).pipe(
+      Layer.provide([ContentStore.layer, MediaStore.layer, DocumentStore.layer, AdminAuthServices]),
       Layer.provide(layerDatabase(":memory:")),
       Layer.provide(NodeServices.layer),
       Layer.provide(ConfigProvider.layer(ConfigProvider.fromUnknown({
@@ -61,13 +62,14 @@ const start = (config: Record<string, string> = { ADMIN_PASSWORD_HASH: testHash 
   const call = (
     method: string,
     path: string,
-    options: { body?: unknown; cookie?: string; ip?: string; bytes?: Uint8Array } = {}
+    options: { body?: unknown; cookie?: string; ip?: string; bytes?: Uint8Array; type?: string } = {}
   ) =>
     server!.handler(
       new Request(`http://localhost${path}`, {
         method,
         headers: {
-          "content-type": options.bytes === undefined ? "application/json" : "application/octet-stream",
+          "content-type": options.type ??
+            (options.bytes === undefined ? "application/json" : "application/octet-stream"),
           "x-forwarded-for": options.ip ?? "203.0.113.1",
           ...(options.cookie === undefined ? {} : { cookie: options.cookie })
         },
@@ -204,6 +206,39 @@ describe("admin API", () => {
     const inRelease = await call("DELETE", `/api/admin/media/${id}`, { cookie })
     assert.strictEqual(inRelease.status, 409)
     assert.deepStrictEqual((await inRelease.json()).releases, [1])
+  })
+
+  it("stores CV PDFs and serves the published one per language", async () => {
+    const { call, login } = start()
+    const cookie = cookieOf(await login(PASSWORD))
+    const upload = (text: string) =>
+      call("POST", "/api/admin/cv", { cookie, bytes: new TextEncoder().encode(text), type: "application/pdf" })
+
+    const rejected = await upload("not a pdf")
+    assert.strictEqual(rejected.status, 422)
+    assert.strictEqual((await rejected.json())._tag, "DocumentRejected")
+
+    const { id } = await (await upload("%PDF-1.7 a tiny test file")).json()
+    assert.match(id, /^[a-z0-9]{20}$/)
+    const file = await call("GET", `/files/${id}.pdf`)
+    assert.strictEqual(file.status, 200)
+    assert.strictEqual(file.headers.get("content-type"), "application/pdf")
+
+    // Not public until a release points to it.
+    assert.strictEqual((await call("GET", "/cv/en")).status, 404)
+    const content = {
+      ...emptySiteContent,
+      profile: { ...emptySiteContent.profile, name: "Ada Lovelace" },
+      cv: { ...emptySiteContent.cv, files: { en: id, fr: null } }
+    }
+    await call("PUT", "/api/admin/draft", { cookie, body: { revision: 0, content } })
+    await call("POST", "/api/admin/publish", { cookie, body: { note: null } })
+    const cv = await call("GET", "/cv/en")
+    assert.strictEqual(cv.status, 200)
+    assert.match(cv.headers.get("content-disposition") ?? "", /filename="Ada-Lovelace-CV-EN\.pdf"/)
+    assert.strictEqual(await cv.text(), "%PDF-1.7 a tiny test file")
+    assert.strictEqual((await call("GET", "/cv/fr")).status, 404)
+    assert.strictEqual((await call("GET", "/cv/de")).status, 404)
   })
 
   it("is unavailable when no password hash is configured", async () => {

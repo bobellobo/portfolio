@@ -69,22 +69,25 @@ lightbox, git graph experience, gap-free project bento (`bento.ts`).
 - Tests: API end to end (auth, limits, draft, releases, media rules), autosave flow (Story),
   helpers, routes.
 
-### ⬜ 5. CV export
+### ✅ 5. CV export
 
-Replaces the old `/export` view (A4 sheet, scale, overflow indicator, fit-to-one-page, print).
+Decision: the PDF is printed from the editor ("Save as PDF") and uploaded; no headless browser on
+the server.
 
-- Admin: CV editor with live A4 preview, scale / fit-to-page, per-locale choices (which projects and
-  skills, headline), saved with the content.
-- Public: "Download CV" button (hero + palette) serving a PDF per locale.
-- Open decision: PDF generated server-side (headless Chromium in the image, ~+300 MB) **or** produced
-  from the editor ("Save as PDF") and uploaded.
+- Model: `cv` in `SiteContent` (summary, hidden experiences and skill groups, chosen projects,
+  scale and uploaded PDF per language), with a decoding default so older drafts and releases load.
+- Admin `/admin/cv`: A4 preview per language (`CvSheet`), text size with "Fit to one page" and an
+  overflow indicator, print stylesheet (`src/print.css`) that prints the sheet alone, PDF upload.
+- Server: `DocumentStore` keeps PDFs by content hash next to the media; `/files/<id>.pdf` (exact
+  file), `/cv/<locale>` (the published CV, with a readable file name).
+- Public: "Download CV" in the hero and the command palette when the language has a PDF.
 
 ### ⬜ 6. Polish, SEO, operations
 
 - SEO: per-page meta and Open Graph / social preview images, `hreflang` alternates, sitemap.xml,
   robots.txt, canonical URLs.
 - Performance: send only the current locale in page state (home HTML ≈ 98 KB uncompressed today);
-  trim the client bundle (≈ 525 KB / 181 KB gz: Effect runtime + HttpApi client; consider a plain
+  trim the client bundle (≈ 527 KB / 182 KB gz: Effect runtime + HttpApi client; consider a plain
   `fetch` + Schema client); smaller Docker image (≈ 470 MB).
 - `/` redirect is a permanent 301 to `/en`: switch to 302 if adding Accept-Language detection.
 - Browser Back from a project page: the morph targets the pre-restore scroll position (in-page

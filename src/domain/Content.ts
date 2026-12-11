@@ -15,10 +15,10 @@
  * documents in `PublishedContent` (served to the public site, so the
  * Markdown parser never ships to the browser).
  */
-import { Schema } from "effect"
+import { Effect, Schema } from "effect"
 import { Markdown as MarkdownDocument } from "effect/ui/html"
 import { Localized } from "./Locale.ts"
-import { MediaId } from "./Media.ts"
+import { DocumentId, MediaId } from "./Media.ts"
 
 // ---------------------------------------------------------------------------
 // Primitives
@@ -236,7 +236,29 @@ const contentModel = <M extends Schema.Top>(markdown: M, rules: Rules = checked)
     )
   }
 
-  return { Markdown, Link, SpokenLanguage, SkillGroup, Profile, Experience, Project, Page, Section, fields }
+  /**
+   * The printable CV: what it shows, at which scale, and the PDFs made from
+   * it (printed from the admin, then uploaded). Ids refer to the content's
+   * items; ids that no longer exist are ignored.
+   */
+  const Cv = Schema.Struct({
+    /** The paragraph under the header. Markdown, so the school can be linked. Empty: the bio. */
+    summary: Localized(MarkdownSource),
+    /** The header's links, each shown as its icon and label. Empty: the profile's links. */
+    links: Schema.Array(Link).pipe(Schema.withDecodingDefaultKey(Effect.succeed([]))),
+    /** Experiences are on the CV unless listed here. */
+    hiddenExperiences: Schema.Array(Schema.String),
+    /** Projects are left out unless listed here, in content order. */
+    projects: Schema.Array(Schema.String),
+    /** Skill groups are on the CV unless listed here. */
+    hiddenSkillGroups: Schema.Array(Schema.String),
+    /** Text scale in percent, per language: French runs longer. */
+    scale: Localized(Schema.Int.check(Schema.isBetween({ minimum: 50, maximum: 130 }))),
+    /** The uploaded PDF per language, served at `/cv/<locale>`. */
+    files: Localized(Schema.NullOr(DocumentId))
+  })
+
+  return { Markdown, Link, SpokenLanguage, SkillGroup, Profile, Experience, Project, Page, Section, Cv, fields }
 }
 
 // ---------------------------------------------------------------------------
@@ -263,7 +285,26 @@ export type Page = typeof Page.Type
 export const Section = source.Section
 export type Section = typeof Section.Type
 
-export const SiteContent = Schema.Struct(source.fields)
+export const Cv = source.Cv
+export type Cv = typeof Cv.Type
+
+/** A CV that shows everything except projects, with the profile's links. */
+export const emptyCv: Cv = {
+  summary: { en: "", fr: "" },
+  links: [],
+  hiddenExperiences: [],
+  projects: [],
+  hiddenSkillGroups: [],
+  scale: { en: 100, fr: 100 },
+  files: { en: null, fr: null }
+}
+
+// Content stored before the CV existed decodes with the empty CV.
+// (Both CV schemas encode `emptyCv` the same way: it has no Markdown documents or brands to encode.)
+const cvField = <S extends Schema.Top>(cv: S) =>
+  cv.pipe(Schema.withDecodingDefaultKey(Effect.succeed(emptyCv as S["Encoded"])))
+
+export const SiteContent = Schema.Struct({ ...source.fields, cv: cvField(source.Cv) })
 export type SiteContent = typeof SiteContent.Type
 
 /**
@@ -273,7 +314,8 @@ export type SiteContent = typeof SiteContent.Type
 export const Editing = (() => {
   const model = contentModel(MarkdownSource, unchecked)
   return {
-    SiteContent: Schema.Struct(model.fields),
+    SiteContent: Schema.Struct({ ...model.fields, cv: cvField(model.Cv) }),
+    Cv: model.Cv,
     Profile: model.Profile,
     Experience: model.Experience,
     Project: model.Project,
@@ -296,7 +338,9 @@ export type MediaSize = typeof MediaSize.Type
 export const PublishedContent = Schema.Struct({
   ...published.fields,
   /** Sizes of every image the content references. */
-  media: Schema.Record(Schema.String, MediaSize)
+  media: Schema.Record(Schema.String, MediaSize),
+  /** Whether each language has a CV to download (at `/cv/<locale>`). */
+  cv: Localized(Schema.Boolean)
 })
 export type PublishedContent = typeof PublishedContent.Type
 
@@ -333,7 +377,8 @@ export const emptySiteContent: SiteContent = {
   experiences: [],
   projects: [],
   skillGroups: [],
-  pages: []
+  pages: [],
+  cv: emptyCv
 }
 
 /** Every media id the content references. */

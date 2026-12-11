@@ -11,6 +11,7 @@ import { ContentApiLive } from "./server/ContentApiLive.ts"
 import { ContentSourceSql } from "./server/ContentSourceSql.ts"
 import { ContentStore } from "./server/ContentStore.ts"
 import { DatabaseLive } from "./server/Database.ts"
+import { DocumentRoutes, DocumentStore } from "./server/DocumentStore.ts"
 import { MediaRoutes, MediaStore } from "./server/MediaStore.ts"
 
 /**
@@ -30,10 +31,11 @@ export default Layer.mergeAll(
   ContentApiLive,
   AdminApiLive,
   MediaRoutes,
+  DocumentRoutes,
   layerHttp(App, { routes: AppRoute, budget: "300 millis", document, status })
 ).pipe(
   Layer.provide(ContentSourceSql),
-  Layer.provide([ContentStore.layer, MediaStore.layer, AdminAuthServices]),
+  Layer.provide([ContentStore.layer, MediaStore.layer, DocumentStore.layer, AdminAuthServices]),
   Layer.provide(DatabaseLive),
   Layer.provide(NodeServices.layer)
 )

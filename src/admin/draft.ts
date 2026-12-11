@@ -151,7 +151,8 @@ const areaOf: Record<string, AdminArea> = {
   experiences: "experiences",
   projects: "projects",
   skillGroups: "skills",
-  pages: "pages"
+  pages: "pages",
+  cv: "cv"
 }
 
 const areaTitle: Record<AdminArea, string> = {
@@ -163,7 +164,8 @@ const areaTitle: Record<AdminArea, string> = {
   skills: "Skills",
   pages: "Pages",
   media: "Media",
-  releases: "Releases"
+  releases: "Releases",
+  cv: "CV"
 }
 
 const itemName = (content: SiteContent, key: string, index: number): string => {

@@ -143,6 +143,9 @@ experiences, projects, skill groups and pages collections. Visitor-facing text i
   `Query.layer()`: a provide reuses what an ancestor built from the same Layer value, so without
   `fresh` the public instance (and its cache) would be used.
 - Media referenced by any release can't be deleted (`MediaInUse`), so every release stays restorable.
+- CV: settings in `content.cv`; the sheet (`src/admin/CvSheet.ts`) is sized in mm/pt and forced
+  light; `src/print.css` prints only `[data-cv-sheet]`. Uploaded PDFs live in `DocumentStore`;
+  links to `/cv/<locale>` carry `download` so the Router leaves them to the server.
 - `AdminApi` (`src/domain/AdminApi.ts`) is separate from `ContentApi` so its schemas stay out of the
   public bundle. Its `admin` group is behind the `AdminAuth` cookie middleware.
 

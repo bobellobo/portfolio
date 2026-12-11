@@ -45,6 +45,7 @@ export const publishContent = (
     projects: content.projects.map((project) => ({ ...project, body: md(project.body) })),
     skillGroups: content.skillGroups,
     pages: content.pages.map((page) => ({ ...page, body: md(page.body) })),
-    media
+    media,
+    cv: { en: content.cv.files.en !== null, fr: content.cv.files.fr !== null }
   }
 }

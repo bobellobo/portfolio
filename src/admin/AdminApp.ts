@@ -15,12 +15,13 @@
 import { Icon } from "#components/Icon"
 import { buttonClasses, StatusDot } from "#components/primitives"
 import { AdminDraft } from "#domain/AdminApi"
-import { Editing as Draft, referencedMedia, Settings, type SiteContent } from "#domain/Content"
+import { Cv, Editing as Draft, referencedMedia, Settings, type SiteContent } from "#domain/Content"
 import { DraftInfo, ReleaseInfo } from "#domain/Release"
 import { type AdminArea, AdminRoute, AppRoute, isPreviewRoute, type PreviewRoute } from "#routes"
 import { Effect, Schema } from "effect"
 import { Command, Component, Head, Mount, Router, UiSchema } from "effect/ui"
 import { Html, HtmlSubscription } from "effect/ui/html"
+import { CvEditor } from "./CvEditor.ts"
 import {
   newExperience,
   newPage,
@@ -143,6 +144,7 @@ export const AdminMessage = UiSchema.TaggedEnum({
   EditedPage: { index: Schema.Int, page: Draft.Page },
   ClickedAddPage: {},
   EditedSkillGroups: { skillGroups: Schema.Array(Draft.SkillGroup) },
+  EditedCv: { cv: Cv },
 
   ElapsedSaveDelay: {},
   PressedSave: {},
@@ -245,6 +247,7 @@ const nav: ReadonlyArray<{ readonly area: AdminArea | null; readonly label: stri
   { area: "projects", label: "Projects", icon: "folder-git-2" },
   { area: "skills", label: "Skills", icon: "sparkles" },
   { area: "pages", label: "Pages", icon: "file-text" },
+  { area: "cv", label: "CV", icon: "printer" },
   { area: "media", label: "Media", icon: "image" },
   { area: "releases", label: "Releases", icon: "history" },
   { area: "settings", label: "Settings", icon: "settings" }
@@ -357,6 +360,7 @@ export const AdminAppNoDeps = Html.component({
         return edit((c) => ({ ...c, pages: [...c.pages, newPage(c)] })).run(openItem("pages", index))
       },
       EditedSkillGroups: ({ skillGroups }) => edit((c) => ({ ...c, skillGroups })),
+      EditedCv: ({ cv }) => edit((c) => ({ ...c, cv })),
 
       ElapsedSaveDelay: () => save(model),
       PressedSave: () => save(model).run(Command.interrupt(WaitBeforeSave)),
@@ -508,7 +512,8 @@ const Layout = (h: H, model: Editing, route: Exclude<AdminRoute, PreviewRoute>) 
         model.conflict ? ConflictBanner(h) : null,
         h.main
           .attr("id", "main")
-          .class("mx-auto w-full max-w-4xl flex-1 px-4 py-8 sm:px-8")
+          // The CV shows an A4 page beside its controls: it needs the width.
+          .class(`mx-auto w-full flex-1 px-4 py-8 sm:px-8 ${area === "cv" ? "max-w-[96rem]" : "max-w-4xl"}`)
           .children(AreaView(h, model, route))
       ),
       model.publish._tag === "Closed" ? null : PublishDialog(h, model, model.publish),
@@ -937,6 +942,12 @@ const AreaView = (h: H, model: Editing, route: Exclude<AdminRoute, PreviewRoute>
         onChange: (skillGroups) => AdminMessage.EditedSkillGroups({ skillGroups }),
         create: () => newSkillGroup(content)
       })
+    case "cv":
+      return CvEditor(h, {
+        key: "cv",
+        props: { content },
+        onEmit: { Changed: ({ cv }) => AdminMessage.EditedCv({ cv }) }
+      })
     case "media":
       return MediaLibrary(h, { key: "media", props: { used: [...referencedMedia(content)] } })
     case "releases":
@@ -988,6 +999,13 @@ const Overview = (h: H, model: Editing) => {
       card("projects", "Projects", "folder-git-2", plural(content.projects.length, "project")),
       card("skills", "Skills", "sparkles", plural(content.skillGroups.length, "group")),
       card("pages", "Pages", "file-text", plural(content.pages.length, "page")),
+      card(
+        "cv",
+        "CV",
+        "printer",
+        (["en", "fr"] as const).filter((locale) => content.cv.files[locale] !== null).map((l) => l.toUpperCase())
+          .join(" + ") || "No PDF uploaded yet"
+      ),
       card("media", "Media", "image", plural(referencedMedia(content).size, "image") + " in use"),
       card("releases", "Releases", "history", "Publish history and rollback")
     ),

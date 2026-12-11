@@ -14,7 +14,7 @@ import type {
   SkillGroup,
   YearMonth
 } from "../../domain/Content.ts"
-import { SiteContent as SiteContentSchema } from "../../domain/Content.ts"
+import { emptyCv, SiteContent as SiteContentSchema } from "../../domain/Content.ts"
 import type { MediaId } from "../../domain/Media.ts"
 
 // ---------------------------------------------------------------------------
@@ -347,7 +347,9 @@ export const fromLegacy = (legacy: Legacy, media: ReadonlyMap<string, MediaId>) 
       experiences,
       projects,
       skillGroups,
-      pages
+      pages,
+      // The old CV text is the bio, which the CV shows when its own summary is empty.
+      cv: emptyCv
     }
 
     // Runs the model's checks (patterns, unique ids) on the result.

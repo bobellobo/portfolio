@@ -1,0 +1,35 @@
+/*
+ * Printing from the admin's CV page prints the CV sheet alone, on one A4
+ * page without margins ("Save as PDF" in the print dialog). Everything else
+ * is hidden; the page is clipped to one sheet so nothing spills onto a second.
+ */
+@media print {
+  @page {
+    size: A4;
+    margin: 0;
+  }
+
+  html:has([data-cv-sheet]) {
+    &,
+    & body {
+      height: 297mm;
+      overflow: hidden;
+      background: white;
+    }
+
+    & body * {
+      visibility: hidden;
+    }
+
+    & [data-cv-sheet],
+    & [data-cv-sheet] * {
+      visibility: visible;
+    }
+
+    & [data-cv-sheet] {
+      position: fixed;
+      inset: 0;
+      box-shadow: none;
+    }
+  }
+}

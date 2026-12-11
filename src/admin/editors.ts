@@ -88,7 +88,7 @@ const SlugField = <M>(
 
 const newLink = (): Link => ({ label: emptyText, href: "https://", icon: null })
 
-const LinksField = <M>(
+export const LinksField = <M>(
   h: Html.H<M>,
   key: string,
   links: ReadonlyArray<Link>,
