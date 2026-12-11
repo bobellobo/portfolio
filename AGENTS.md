@@ -87,6 +87,29 @@ Rendering rules:
   `/__workbench/DesignSystem/dark` (or `/light`) during `pnpm dev`. Add `*.cases.ts` for new components.
 - Tailwind scans only `src/` and `index.html` (`src/styles.css`); never let it scan `repos/`.
 
+## Motion and interactions
+
+- **CSS first** (`src/motion.css`): `reveal` (scroll-driven, on view), `enter` (load entrance,
+  stagger with `style="--i: n"`), `typing` (`--chars`), `scroll-progress`, `spotlight`. All are
+  progressive enhancement and disabled under `prefers-reduced-motion`. Prefer them over JS: they
+  can't break hydration.
+- **Page transitions**: `App` calls `.viewTransition(types)` on route changes (`transitionOf`:
+  `forward` into detail pages, `back` home). Shared elements morph when both pages give them the same
+  `view-transition-name` (project covers and titles: `cover-<slug>`, `title-<slug>`). Names must be
+  unique on screen.
+- **Browser effects** (`src/components/browser.ts`): Commands (`ToggleTheme`, `CopyText`,
+  `ClickElement`) and Mounts (`SpotlightPointer`, `TrackSections`). Mounts and Commands never run
+  on the server.
+- **Command palette** (`CommandPalette.ts`, Ctrl/⌘ K, also the mobile menu): items are built in
+  `App.paletteItems` from the content. Entries are `<a>`; Enter clicks the highlighted one so the
+  Router handles navigation.
+- Dialogs use native `<dialog>` with `.modal(true)`, mounted only while open.
+- The Router scrolls _after_ a view transition, so pages mount with `PlaceScroll` (top, or the
+  `#hash` target) to be in place when the browser captures them; otherwise shared elements morph
+  to off-screen positions and the page jumps afterwards.
+- Debug transitions in the browser by slowing them (inject `::view-transition-group(*){animation-duration:4s!important}`)
+  and reading `document.getAnimations()`: screenshots are blocked while a transition runs.
+
 ## Content model
 
 All editable content is one `SiteContent` document (`src/domain/Content.ts`): settings, profile, the

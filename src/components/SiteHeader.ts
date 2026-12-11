@@ -1,28 +1,24 @@
 import type { Locale } from "#domain/Locale"
 import { uiText } from "#domain/UiText"
-import { Effect, Schema } from "effect"
-import { Command, UiSchema } from "effect/ui"
-import { Html } from "effect/ui/html"
+import { Schema } from "effect"
+import { Command, Mount, UiSchema } from "effect/ui"
+import { Html, HtmlSubscription } from "effect/ui/html"
+import { ToggleTheme, TrackSections } from "./browser.ts"
+import { CommandPalette, PaletteItem } from "./CommandPalette.ts"
 import { Icon } from "./Icon.ts"
-import { Container } from "./primitives.ts"
+import { Container, Kbd } from "./primitives.ts"
 
-/** Flips `data-theme` on <html> and remembers the choice (read by index.html). */
-const ToggleTheme = Command.make("ToggleTheme", {}, () =>
-  Effect.sync(() => {
-    const root = document.documentElement
-    const next = root.dataset["theme"] === "light" ? "dark" : "light"
-    root.dataset["theme"] = next
-    try {
-      localStorage.setItem("theme", next)
-    } catch {
-      // Private mode: the choice lasts for this page only.
-    }
-  }))
-
-export const SiteHeaderMessage = UiSchema.TaggedEnum({ ClickedThemeToggle: {} })
+export const SiteHeaderMessage = UiSchema.TaggedEnum({
+  ClickedThemeToggle: {},
+  RequestedPalette: {},
+  ClosedPalette: {},
+  ScrolledToSection: { id: Schema.String }
+})
 
 const initials = (name: string) =>
   name.split(/\s+/).filter((part) => part !== "").map((part) => part[0]!.toUpperCase()).slice(0, 2).join("")
+
+const NavItem = Schema.Struct({ id: Schema.String, href: Schema.String, label: Schema.String })
 
 export const SiteHeader = Html.component({
   name: "SiteHeader",
@@ -32,20 +28,33 @@ export const SiteHeader = Html.component({
     homeHref: Schema.String,
     /** The current page in the other locale. */
     alternateHref: Schema.String,
-    nav: Schema.Array(Schema.Struct({ href: Schema.String, label: Schema.String }))
+    nav: Schema.Array(NavItem),
+    /** True on the home page: the nav highlights the section in view. */
+    trackSections: Schema.Boolean,
+    palette: Schema.Array(PaletteItem)
   }),
-  model: Schema.Struct({}),
+  model: Schema.Struct({ paletteOpen: Schema.Boolean, active: Schema.String }),
   message: SiteHeaderMessage
 }).make({
-  init: () => ({}),
+  init: () => ({ paletteOpen: false, active: "" }),
   update: {
-    ClickedThemeToggle: ($) => $.run(ToggleTheme.make({}).pipe(Command.asNoop))
+    ClickedThemeToggle: ($) => $.run(ToggleTheme.make({}).pipe(Command.asNoop)),
+    RequestedPalette: ($) => $.evolve({ paletteOpen: (open) => !open }),
+    ClosedPalette: ($) => $.evolve({ paletteOpen: () => false }),
+    ScrolledToSection: ($, { id }) => $.evolve({ active: () => id })
   },
-  view: (h) => {
-    const { locale, name, homeHref, alternateHref, nav } = h.props
+  subscriptions: () => [
+    HtmlSubscription.shortcuts([
+      { key: "k", mod: true, message: SiteHeaderMessage.RequestedPalette(), whileTyping: true, whileModal: true }
+    ])
+  ],
+  view: (h, model) => {
+    const { locale, name, homeHref, alternateHref, nav, trackSections, palette } = h.props
     const t = uiText(locale)
     const other: Locale = locale === "en" ? "fr" : "en"
+    const navList = h.ul.class("flex items-center gap-1")
     return h.header
+      .attr("style", "view-transition-name: site-header")
       .class("sticky top-0 z-40 border-b border-border/60 bg-bg/75 backdrop-blur-md")
       .children(
         h.a
@@ -54,6 +63,12 @@ export const SiteHeader = Html.component({
             "sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-3 focus:rounded-control focus:bg-accent focus:px-3 focus:py-1.5 focus:text-accent-fg"
           )
           .children(t.skipToContent),
+        // Reading progress along the header's bottom edge (scroll-driven CSS).
+        h.div
+          .attr("aria-hidden", "true")
+          .class(
+            "scroll-progress pointer-events-none absolute inset-x-0 -bottom-px h-[3px] bg-gradient-to-r from-accent via-accent to-accent-2 shadow-[0_0_12px_var(--color-accent)]"
+          ),
         Container(h)
           .class("flex h-14 items-center gap-4")
           .children(
@@ -74,22 +89,52 @@ export const SiteHeader = Html.component({
               .attr("aria-label", t.nav)
               .class("ml-auto hidden md:block")
               .children(
-                h.ul
-                  .class("flex items-center gap-1")
-                  .children(nav.map((item) =>
-                    h.li.children(
-                      h.a
-                        .attr("href", item.href)
-                        .class(
-                          "rounded-control px-3 py-1.5 text-sm text-muted transition hover:bg-raised hover:text-fg"
-                        )
-                        .children(item.label)
+                (trackSections
+                  ? navList.onMount(
+                    TrackSections({ ids: nav.map((item) => item.id) }).pipe(
+                      Mount.map((id) => SiteHeaderMessage.ScrolledToSection({ id }))
                     )
-                  ))
+                  )
+                  : navList).children(nav.map((item) => {
+                    const active = trackSections && item.id === model.active
+                    const link = h.a
+                      .attr("href", item.href)
+                      .class(
+                        `relative rounded-control px-3 py-1.5 text-sm transition hover:bg-raised hover:text-fg ${
+                          active ? "text-fg" : "text-muted"
+                        }`
+                      )
+                    return h.li.children(
+                      (active ? link.attr("aria-current", "location") : link).children(
+                        item.label,
+                        // Underline that slides between links as sections change.
+                        active
+                          ? h.span
+                            .attr("aria-hidden", "true")
+                            .attr("style", "view-transition-name: nav-indicator")
+                            .class("absolute inset-x-3 -bottom-[0.6rem] h-px bg-accent shadow-glow")
+                          : null
+                      )
+                    )
+                  }))
               ),
             h.div
               .class("ml-auto flex items-center gap-1 md:ml-2")
               .children(
+                // Desktop: a search pill; mobile: a menu button. Both open the palette.
+                h.button
+                  .attr("type", "button")
+                  .attr("aria-label", t.openPalette)
+                  .attr("aria-haspopup", "dialog")
+                  .class(
+                    "hidden h-9 items-center gap-2 rounded-control border border-border bg-surface/60 pr-1.5 pl-3 text-sm text-subtle transition hover:border-border-strong hover:text-muted lg:inline-flex"
+                  )
+                  .on("click", SiteHeaderMessage.RequestedPalette())
+                  .children(
+                    Icon(h, "search", "size-3.5"),
+                    t.search,
+                    h.span.class("ml-3").children(Kbd(h).children("Ctrl K"))
+                  ),
                 h.a
                   .attr("href", alternateHref)
                   .attr("hreflang", other)
@@ -113,9 +158,24 @@ export const SiteHeader = Html.component({
                     // server and the browser agree without knowing the theme.
                     Icon(h, "sun", "size-4 in-data-[theme=light]:hidden"),
                     Icon(h, "moon", "hidden size-4 in-data-[theme=light]:block")
+                  ),
+                h.button
+                  .attr("type", "button")
+                  .attr("aria-label", t.openPalette)
+                  .attr("aria-haspopup", "dialog")
+                  .class(
+                    "inline-flex size-9 items-center justify-center rounded-control text-muted transition hover:bg-raised hover:text-fg lg:hidden"
                   )
+                  .on("click", SiteHeaderMessage.RequestedPalette())
+                  .children(Icon(h, "menu", "size-4"))
               )
-          )
+          ),
+        model.paletteOpen
+          ? CommandPalette(h, {
+            props: { locale, items: palette },
+            onEmit: { RequestedClose: () => SiteHeaderMessage.ClosedPalette() }
+          })
+          : null
       )
   }
 })

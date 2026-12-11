@@ -27,7 +27,7 @@ export const ExperienceSection = <M>(
         .class("relative flex flex-col gap-3 border-l border-border pl-6 sm:pl-8")
         .children(options.experiences.map((experience) =>
           h.li
-            .class("relative")
+            .class("reveal relative")
             .children(
               // Timeline node
               h.span

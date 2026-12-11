@@ -14,5 +14,5 @@ export const MarkdownSection = <M>(
     .class("scroll-mt-20")
     .children(
       SectionHeading(h, { id: options.id, title: options.title, command: `cat ${options.id}.md` }),
-      Tile(h).class("p-6 sm:p-8").children(Prose(h, options.body[options.locale], { locale: options.locale }))
+      Tile(h).class("reveal p-6 sm:p-8").children(Prose(h, options.body[options.locale], { locale: options.locale }))
     )

@@ -21,7 +21,7 @@ export const SkillsSection = <M>(
       h.div
         .class("grid grid-cols-1 gap-3 sm:grid-cols-2")
         .children(options.groups.map((group) =>
-          Tile(h).children(
+          Tile(h).class("reveal").children(
             h.h3.class("mb-3 font-semibold text-fg").children(group.title[options.locale]),
             h.ul
               .class("flex flex-col gap-2 text-sm")

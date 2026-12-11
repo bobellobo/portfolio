@@ -31,7 +31,7 @@ export interface TileOptions {
 
 const tileClass = (options: TileOptions) =>
   [
-    "group relative overflow-hidden rounded-tile border border-border bg-surface shadow-tile",
+    "spotlight group relative overflow-hidden rounded-tile border border-border bg-surface shadow-tile",
     options.flush === true ? "" : "p-5",
     options.interactive === true
       ? "transition duration-200 ease-standard hover:-translate-y-0.5 hover:border-border-strong hover:shadow-glow"
@@ -39,11 +39,12 @@ const tileClass = (options: TileOptions) =>
   ].join(" ")
 
 /** A bento tile. */
-export const Tile = <M>(h: Html.H<M>, options: TileOptions = {}) => h.div.class(tileClass(options))
+export const Tile = <M>(h: Html.H<M>, options: TileOptions = {}) =>
+  h.div.attr("data-spotlight", "").class(tileClass(options))
 
 /** A bento tile that is a link: the whole tile is clickable. */
 export const LinkTile = <M>(h: Html.H<M>, href: string, options: Omit<TileOptions, "interactive"> = {}) =>
-  h.a.attr("href", href).class(`block ${tileClass({ ...options, interactive: true })}`)
+  h.a.attr("href", href).attr("data-spotlight", "").class(`block ${tileClass({ ...options, interactive: true })}`)
 
 // ---------------------------------------------------------------------------
 // Text
@@ -54,14 +55,24 @@ export const LinkTile = <M>(h: Html.H<M>, href: string, options: Omit<TileOption
  * `command` what was typed. Decorative, so hidden from screen readers; pair
  * it with a real heading.
  */
-export const Prompt = <M>(h: Html.H<M>, options: { readonly path: string; readonly command?: string }) =>
+export const Prompt = <M>(
+  h: Html.H<M>,
+  options: { readonly path: string; readonly command?: string; readonly typing?: boolean }
+) =>
   h.p
     .attr("aria-hidden", "true")
     .class("font-mono text-xs text-subtle select-none")
     .children(
       h.span.class("text-accent").children(options.path),
       " $ ",
-      options.command === undefined ? "" : h.span.class("text-muted").children(options.command)
+      options.command === undefined
+        ? ""
+        : options.typing === true
+        ? h.span
+          .attr("style", `--chars: ${options.command.length}`)
+          .class("typing text-muted")
+          .children(options.command)
+        : h.span.class("text-muted").children(options.command)
     )
 
 /** A section heading with its prompt line above. */
@@ -70,7 +81,7 @@ export const SectionHeading = <M>(
   options: { readonly id: string; readonly title: string; readonly command?: string }
 ) =>
   h.header
-    .class("mb-4 flex flex-col gap-1")
+    .class("reveal mb-4 flex flex-col gap-1")
     .children(
       Prompt(h, { path: `~/${options.id}`, command: options.command ?? "ls" }),
       h.h2

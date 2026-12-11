@@ -1,0 +1,266 @@
+/*
+ * Motion: scroll-driven effects, entrances, page transitions, spotlight.
+ * Everything here is progressive enhancement: without support (or with
+ * `prefers-reduced-motion`), content is simply static and visible.
+ */
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    /* Anchored sections stop below the sticky header. */
+    scroll-padding-top: 5rem;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * Scroll progress: a thin accent bar under the header, driven by the page
+ * scroll position. Hidden where scroll timelines aren't supported.
+ * ------------------------------------------------------------------------- */
+
+@utility scroll-progress {
+  display: none;
+
+  @supports (animation-timeline: scroll()) {
+    display: block;
+    transform-origin: 0 50%;
+    transform: scaleX(0);
+    animation: grow-x linear both;
+    animation-timeline: scroll(root block);
+  }
+}
+
+@keyframes grow-x {
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * Reveal on scroll: elements fade and rise as they enter the viewport.
+ * ------------------------------------------------------------------------- */
+
+@utility reveal {
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      animation: reveal-up linear both;
+      animation-timeline: view();
+      /* From the element's first pixel at the bottom of the screen until it
+         has risen a third of the way up: where the reader is looking. */
+      animation-range: entry 0% cover 35%;
+    }
+  }
+}
+
+@keyframes reveal-up {
+  from {
+    opacity: 0;
+    transform: translateY(3.5rem) scale(0.96);
+    filter: blur(6px);
+  }
+  60% {
+    filter: blur(0);
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * Entrance on load: staggered by `--i` (set per element), used by the hero.
+ * Runs once when the server HTML paints; hydration doesn't replay it.
+ * ------------------------------------------------------------------------- */
+
+@utility enter {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: enter-up 700ms var(--ease-standard) both;
+    animation-delay: calc(var(--i, 0) * 80ms + 60ms);
+  }
+}
+
+@keyframes enter-up {
+  from {
+    opacity: 0;
+    transform: translateY(1rem);
+    filter: blur(6px);
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * Typing: text types itself out, one character at a time. Set `--chars` to
+ * the text length (in `ch`, monospace fonts only).
+ * ------------------------------------------------------------------------- */
+
+@utility typing {
+  display: inline-block;
+  overflow: hidden;
+  white-space: nowrap;
+  vertical-align: bottom;
+
+  @media (prefers-reduced-motion: no-preference) {
+    width: 0;
+    animation: type-in calc(var(--chars, 8) * 55ms) steps(var(--chars, 8), end) 400ms forwards;
+  }
+}
+
+@keyframes type-in {
+  to {
+    width: calc(var(--chars, 8) * 1ch);
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * Spotlight: a soft glow that follows the pointer inside a tile. The
+ * SpotlightPointer mount sets `--mx` / `--my` on the hovered
+ * `[data-spotlight]` element.
+ * ------------------------------------------------------------------------- */
+
+@utility spotlight {
+  /* The glow is painted above the tile's background and below its content. */
+  isolation: isolate;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    border-radius: inherit;
+    opacity: 0;
+    transition: opacity 300ms var(--ease-standard);
+    background: radial-gradient(
+      420px circle at var(--mx, 50%) var(--my, 50%),
+      color-mix(in oklch, var(--color-accent) 11%, transparent),
+      transparent 60%
+    );
+  }
+
+  &:hover::before {
+    opacity: 1;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * Page transitions (View Transitions API, through effect/ui's
+ * `viewTransition`). `forward`: into a detail page; `back`: out of it.
+ * Shared elements (a project's cover and title) morph on their own.
+ * ------------------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  /* The page itself only cross-fades, with a small drift in the direction
+     of travel; the shared elements (cover, title) carry the motion. */
+  ::view-transition-old(root) {
+    animation: 260ms var(--ease-out-soft) both page-out;
+  }
+  ::view-transition-new(root) {
+    animation: 420ms var(--ease-out-soft) 120ms both page-in;
+  }
+  :root:active-view-transition-type(forward)::view-transition-new(root) {
+    animation-name: page-in-forward;
+  }
+  :root:active-view-transition-type(back)::view-transition-new(root) {
+    animation-name: page-in-back;
+  }
+
+  /* Shared elements glide from their old box to their new one. */
+  ::view-transition-group(*) {
+    animation-duration: 560ms;
+    animation-timing-function: var(--ease-out-soft);
+  }
+
+  /* Covers change aspect ratio: crop instead of stretching. */
+  ::view-transition-old(.cover),
+  ::view-transition-new(.cover) {
+    height: 100%;
+    width: 100%;
+    object-fit: cover;
+  }
+
+  /* Titles change size: keep the text unscaled and cross-fade it. */
+  ::view-transition-old(.title),
+  ::view-transition-new(.title) {
+    height: 100%;
+    width: auto;
+    object-fit: none;
+    object-position: left center;
+  }
+  ::view-transition-old(.title) {
+    animation: 200ms ease-out both fade-out;
+  }
+  ::view-transition-new(.title) {
+    animation: 360ms var(--ease-out-soft) 140ms both fade-in;
+  }
+
+  /* The sticky header stays put while pages change under it. */
+  ::view-transition-group(site-header) {
+    animation: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+@keyframes page-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes page-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes page-in-forward {
+  from {
+    opacity: 0;
+    transform: translateY(1.25rem);
+  }
+}
+@keyframes page-in-back {
+  from {
+    opacity: 0;
+    transform: translateY(-1.25rem);
+  }
+}
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * Dialogs (command palette, lightbox): backdrop and entrance.
+ * ------------------------------------------------------------------------- */
+
+dialog::backdrop {
+  background: color-mix(in oklch, var(--color-bg) 70%, transparent);
+  backdrop-filter: blur(6px);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  dialog[open] {
+    animation: dialog-in 180ms var(--ease-standard);
+  }
+  dialog[open]::backdrop {
+    animation: fade-in 180ms var(--ease-standard);
+  }
+}
+
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(-0.5rem) scale(0.98);
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}

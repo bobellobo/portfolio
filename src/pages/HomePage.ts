@@ -1,3 +1,4 @@
+import { PlaceScroll } from "#components/browser"
 import { Container } from "#components/primitives"
 import { ExperienceSection } from "#components/sections/ExperienceSection"
 import { Hero } from "#components/sections/Hero"
@@ -35,8 +36,10 @@ export const HomePage = Html.component({
       onSuccess: ({ value: content }) => {
         const visible = content.sections.filter((section) => section.visible)
         const projects = visible.find((section) => section._tag === "Projects")
+        // Home keeps the restored position unless a #section is asked for.
         return Container(h)
           .class("flex flex-col gap-20 sm:gap-28")
+          .onMount(PlaceScroll({ top: false }))
           .children(visible.map((section) => {
             switch (section._tag) {
               case "Hero":

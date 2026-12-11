@@ -32,11 +32,13 @@ export const ProjectsSection = <M>(
         const wide = spanOf(index, project.featured) === "sm:col-span-4"
         return LinkTile(h, options.hrefOf(project), { flush: true })
           .attr("aria-label", `${project.title[locale]}: ${t.viewProject}`)
-          .class(`flex flex-col ${spanOf(index, project.featured)}`)
+          .class(`reveal flex flex-col ${spanOf(index, project.featured)}`)
           .children(
             project.cover === null
               ? null
               : h.div
+                // Shared with the project page: the cover morphs into its hero.
+                .attr("style", `view-transition-name: cover-${project.slug}; view-transition-class: cover`)
                 .class(`relative overflow-hidden border-b border-border ${wide ? "aspect-[21/9]" : "aspect-video"}`)
                 .children(
                   MediaImage(h, { id: project.cover, sizes: options.media, alt: "" })
@@ -56,7 +58,10 @@ export const ProjectsSection = <M>(
                             "flex size-8 shrink-0 items-center justify-center rounded-md border border-border bg-raised text-accent"
                           )
                           .children(Icon(h, project.icon)),
-                        h.h3.class("font-semibold leading-snug text-fg").children(project.title[locale])
+                        h.h3
+                          .attr("style", `view-transition-name: title-${project.slug}; view-transition-class: title`)
+                          .class("font-semibold leading-snug text-fg")
+                          .children(project.title[locale])
                       ),
                     Icon(h, "arrow-up-right", "size-4 text-subtle transition group-hover:text-accent")
                   ),

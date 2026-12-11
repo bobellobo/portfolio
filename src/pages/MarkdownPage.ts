@@ -1,3 +1,4 @@
+import { PlaceScroll } from "#components/browser"
 import { Container, Prompt } from "#components/primitives"
 import { Prose } from "#components/Prose"
 import { LoadingScreen, NotFoundScreen, UnavailableScreen } from "#components/states"
@@ -35,6 +36,7 @@ export const MarkdownPage = Html.component({
         if (page === undefined) return NotFoundScreen(h, locale, AppRoute.Home.href({ params: { locale } }))
         return Container(h)
           .class("pt-10 sm:pt-16")
+          .onMount(PlaceScroll({ top: true }))
           .children(
             h.article
               .class("mx-auto max-w-3xl")

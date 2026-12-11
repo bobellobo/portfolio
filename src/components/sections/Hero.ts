@@ -35,12 +35,13 @@ export const Hero = <M>(
       BentoGrid(h).children(
         // Intro
         Tile(h)
-          .class("flex flex-col justify-between gap-8 p-6 sm:col-span-4 sm:row-span-2 sm:p-8")
+          .attr("style", "--i: 0")
+          .class("enter flex flex-col justify-between gap-8 p-6 sm:col-span-4 sm:row-span-2 sm:p-8")
           .children(
             h.div
               .class("flex flex-col gap-4")
               .children(
-                Prompt(h, { path: "~", command: "whoami" }),
+                Prompt(h, { path: "~", command: "whoami", typing: true }),
                 h.h1
                   .attr("id", `${options.id}-title`)
                   .class("text-4xl font-semibold tracking-tight text-fg sm:text-5xl lg:text-6xl")
@@ -67,7 +68,8 @@ export const Hero = <M>(
           ),
         // Photo
         profile.photo === null ? null : Tile(h, { flush: true })
-          .class("min-h-64 sm:col-span-2 sm:row-span-2")
+          .attr("style", "--i: 1")
+          .class("enter min-h-64 sm:col-span-2 sm:row-span-2")
           .children(
             MediaImage(h, { id: profile.photo, sizes: media, alt: profile.photoAlt[locale], eager: true })
               .class("absolute inset-0 size-full object-cover transition duration-700 group-hover:scale-[1.03]"),
@@ -80,7 +82,8 @@ export const Hero = <M>(
           ),
         // Languages
         profile.languages.length === 0 ? null : Tile(h)
-          .class("sm:col-span-3")
+          .attr("style", "--i: 2")
+          .class("enter sm:col-span-3")
           .children(
             Label(h).children(t.languages),
             h.ul
@@ -96,7 +99,8 @@ export const Hero = <M>(
           ),
         // Other links (school, LinkedIn, GitHub...)
         others.length === 0 ? null : Tile(h)
-          .class("sm:col-span-3")
+          .attr("style", "--i: 3")
+          .class("enter sm:col-span-3")
           .children(
             Label(h).children(t.links),
             h.ul
