@@ -1,19 +1,35 @@
 import { Effect } from "effect"
 import { SqlClient } from "effect/sql"
 
-// Phase 0: settings only. Content tables (sections, projects, ...) with
-// draft/published copies arrive with the content model.
+// Content is one JSON document (see src/domain/Content.ts). `draft` holds the
+// admin's working copy (a single row); `releases` holds every published
+// snapshot, newest last. `media` lists the images stored under MEDIA_DIR.
 export default Effect.gen(function*() {
   const sql = yield* SqlClient.SqlClient
   yield* sql`
-    CREATE TABLE settings (
-      key TEXT PRIMARY KEY,
-      value TEXT NOT NULL
+    CREATE TABLE draft (
+      id INTEGER PRIMARY KEY CHECK (id = 1),
+      revision INTEGER NOT NULL,
+      content TEXT NOT NULL,
+      updated_at TEXT NOT NULL
     )
   `
-  const site = {
-    name: "Titouan Guedon",
-    tagline: { en: "Full-stack Engineer", fr: "Développeur Full-stack" }
-  }
-  yield* sql`INSERT INTO settings ${sql.insert({ key: "site", value: JSON.stringify(site) })}`
+  yield* sql`
+    CREATE TABLE releases (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      content TEXT NOT NULL,
+      note TEXT,
+      created_at TEXT NOT NULL
+    )
+  `
+  yield* sql`
+    CREATE TABLE media (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      width INTEGER NOT NULL,
+      height INTEGER NOT NULL,
+      bytes INTEGER NOT NULL,
+      created_at TEXT NOT NULL
+    )
+  `
 })

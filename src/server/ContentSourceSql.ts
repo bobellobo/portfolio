@@ -1,29 +1,41 @@
-import { Effect, Layer, Schema } from "effect"
-import { SqlClient } from "effect/sql"
-import { ContentSource } from "../content/ContentSource.ts"
-import { Localized } from "../domain/Locale.ts"
-import { ContentUnavailable } from "../domain/Site.ts"
+import { ContentSource } from "#content/ContentSource"
+import type { MediaSize, PublishedContent } from "#domain/Content"
+import { ContentUnavailable } from "#domain/ContentApi"
+import { Effect, Layer, Option, Ref } from "effect"
+import { ContentStore } from "./ContentStore.ts"
+import { MediaStore } from "./MediaStore.ts"
+import { publishContent } from "./publishContent.ts"
 
-const StoredSite = Schema.fromJsonString(Schema.Struct({
-  name: Schema.String,
-  tagline: Localized(Schema.String)
-}))
-const decodeStoredSite = Schema.decodeUnknownEffect(StoredSite)
-
-/** Server-side content: reads SQLite directly, no HTTP round trip. */
+/**
+ * Server-side content: the latest release, prepared for the public site once
+ * per release and kept in memory.
+ */
 export const ContentSourceSql = Layer.effect(
   ContentSource,
   Effect.gen(function*() {
-    const sql = yield* SqlClient.SqlClient
-    return ContentSource.of({
-      site: Effect.fn("ContentSourceSql.site")(
-        function*(locale) {
-          const rows = yield* sql<{ value: string }>`SELECT value FROM settings WHERE key = 'site'`
-          const stored = yield* decodeStoredSite(rows[0]?.value)
-          return { name: stored.name, tagline: stored.tagline[locale] }
-        },
-        Effect.mapError(() => new ContentUnavailable())
+    const store = yield* ContentStore
+    const mediaStore = yield* MediaStore
+    const prepared = yield* Ref.make<{ readonly id: number; readonly content: PublishedContent } | undefined>(
+      undefined
+    )
+
+    const published = Effect.gen(function*() {
+      const release = yield* store.published
+      if (Option.isNone(release)) return yield* new ContentUnavailable()
+      const { info, content } = release.value
+      const cached = yield* Ref.get(prepared)
+      if (cached?.id === info.id) return cached.content
+      const sizes = new Map<string, MediaSize>(
+        (yield* mediaStore.list).map((media) => [media.id, { width: media.width, height: media.height }])
       )
-    })
+      const result = publishContent(content, sizes)
+      yield* Ref.set(prepared, { id: info.id, content: result })
+      return result
+    }).pipe(Effect.catchTags({
+      ContentStoreError: () => Effect.fail(new ContentUnavailable()),
+      MediaError: () => Effect.fail(new ContentUnavailable())
+    }))
+
+    return ContentSource.of({ published })
   })
 )

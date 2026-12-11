@@ -1,0 +1,122 @@
+import type { PublishedContent } from "#domain/Content"
+import type { Locale } from "#domain/Locale"
+import { languageName, uiText } from "#domain/UiText"
+import type { Html } from "effect/ui/html"
+import { Icon } from "../Icon.ts"
+import { MediaImage } from "../MediaImage.ts"
+import { BentoGrid, ButtonLink, Label, Prompt, Tile } from "../primitives.ts"
+import { localizeHref, Prose } from "../Prose.ts"
+import { RoleTicker } from "../RoleTicker.ts"
+
+/** Contact links (mailto/tel) become buttons; the others become link tiles. */
+const isContact = (href: string) => href.startsWith("mailto:") || href.startsWith("tel:")
+
+export const Hero = <M>(
+  h: Html.H<M>,
+  options: {
+    readonly id: string
+    readonly content: PublishedContent
+    readonly locale: Locale
+    readonly projectsHref: string | undefined
+  }
+) => {
+  const { content, locale } = options
+  const { profile, media } = content
+  const t = uiText(locale)
+  const contacts = profile.links.filter((link) => isContact(link.href))
+  const others = profile.links.filter((link) => !isContact(link.href))
+  const roles = profile.roles[locale].length > 0 ? profile.roles[locale] : [profile.headline[locale]]
+
+  return h.section
+    .attr("id", options.id)
+    .attr("aria-labelledby", `${options.id}-title`)
+    .class("scroll-mt-20 pt-10 sm:pt-16")
+    .children(
+      BentoGrid(h).children(
+        // Intro
+        Tile(h)
+          .class("flex flex-col justify-between gap-8 p-6 sm:col-span-4 sm:row-span-2 sm:p-8")
+          .children(
+            h.div
+              .class("flex flex-col gap-4")
+              .children(
+                Prompt(h, { path: "~", command: "whoami" }),
+                h.h1
+                  .attr("id", `${options.id}-title`)
+                  .class("text-4xl font-semibold tracking-tight text-fg sm:text-5xl lg:text-6xl")
+                  .children(profile.name),
+                h.p
+                  .class("font-mono text-lg text-gradient sm:text-xl")
+                  .children(RoleTicker(h, { key: `roles-${locale}`, props: { roles } })),
+                Prose(h, profile.bio[locale], { locale }).class("max-w-xl")
+              ),
+            h.div
+              .class("flex flex-wrap gap-2")
+              .children(
+                contacts.map((link, index) =>
+                  ButtonLink(h, link.href, index === 0 ? "primary" : "secondary").children(
+                    link.icon === null ? null : Icon(h, link.icon),
+                    index === 0 ? t.contact : link.label[locale]
+                  )
+                ),
+                options.projectsHref === undefined ? null : ButtonLink(h, options.projectsHref, "ghost").children(
+                  t.viewProjects,
+                  Icon(h, "arrow-right")
+                )
+              )
+          ),
+        // Photo
+        profile.photo === null ? null : Tile(h, { flush: true })
+          .class("min-h-64 sm:col-span-2 sm:row-span-2")
+          .children(
+            MediaImage(h, { id: profile.photo, sizes: media, alt: profile.photoAlt[locale], eager: true })
+              .class("absolute inset-0 size-full object-cover transition duration-700 group-hover:scale-[1.03]"),
+            h.div.class("absolute inset-0 bg-gradient-to-t from-bg/70 via-transparent to-transparent"),
+            h.p
+              .class(
+                "absolute bottom-4 left-4 flex items-center gap-2 rounded-full border border-border/60 bg-bg/60 px-3 py-1 font-mono text-xs text-fg backdrop-blur"
+              )
+              .children(Icon(h, "map-pin", "size-3.5 text-accent"), profile.location[locale])
+          ),
+        // Languages
+        profile.languages.length === 0 ? null : Tile(h)
+          .class("sm:col-span-3")
+          .children(
+            Label(h).children(t.languages),
+            h.ul
+              .class("mt-3 flex flex-col gap-2")
+              .children(profile.languages.map((language) =>
+                h.li
+                  .class("flex items-baseline justify-between gap-4 text-sm")
+                  .children(
+                    h.span.class("text-fg").children(languageName(language.code, locale)),
+                    h.span.class("font-mono text-xs text-subtle").children(language.level[locale])
+                  )
+              ))
+          ),
+        // Other links (school, LinkedIn, GitHub...)
+        others.length === 0 ? null : Tile(h)
+          .class("sm:col-span-3")
+          .children(
+            Label(h).children(t.links),
+            h.ul
+              .class("mt-2 flex flex-col")
+              .children(others.map((link) => {
+                const href = localizeHref(link.href, locale)
+                const a = h.a.attr("href", href)
+                return h.li.children(
+                  (href.startsWith("http") ? a.attr("target", "_blank").attr("rel", "noopener noreferrer") : a)
+                    .class(
+                      "group/link -mx-2 flex items-center gap-3 rounded-control px-2 py-1.5 text-sm text-muted transition hover:bg-raised hover:text-fg"
+                    )
+                    .children(
+                      Icon(h, link.icon ?? "link", "size-4 text-subtle group-hover/link:text-accent"),
+                      h.span.class("flex-1 truncate").children(link.label[locale]),
+                      Icon(h, "arrow-up-right", "size-3.5 opacity-0 transition group-hover/link:opacity-100")
+                    )
+                )
+              }))
+          )
+      )
+    )
+}

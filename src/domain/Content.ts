@@ -1,0 +1,306 @@
+/**
+ * The site's content model.
+ *
+ * All editable content is one `SiteContent` document. The admin edits a
+ * draft copy; publishing stores an immutable snapshot (a release) that the
+ * public site reads. The same Schema validates the draft, every release, the
+ * admin's writes and the legacy import, so content that doesn't decode can't
+ * be saved, published or rendered.
+ *
+ * Text a visitor reads is `Localized` (one value per locale). Long-form text
+ * is Markdown, so links can be written inline.
+ *
+ * The model is defined once by `contentModel`, parameterised by how Markdown
+ * is held: source strings in `SiteContent` (stored, edited), parsed
+ * documents in `PublishedContent` (served to the public site, so the
+ * Markdown parser never ships to the browser).
+ */
+import { Schema } from "effect"
+import { Markdown as MarkdownDocument } from "effect/ui/html"
+import { Localized } from "./Locale.ts"
+import { MediaId } from "./Media.ts"
+
+// ---------------------------------------------------------------------------
+// Primitives
+// ---------------------------------------------------------------------------
+
+/** Lowercase kebab-case identifier, used for ids, slugs and section anchors. */
+export const Slug = Schema.String.check(
+  Schema.isPattern(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, { message: "Use lowercase letters, digits and dashes" })
+)
+export type Slug = typeof Slug.Type
+
+/** Plain text, one value per locale. */
+export const Text = Localized(Schema.String)
+export type Text = typeof Text.Type
+
+/** Markdown source (CommonMark + GFM, no raw HTML). */
+export const MarkdownSource = Schema.String.annotate({ description: "Markdown" })
+
+/** A Lucide icon name, such as `map-pin`. Rendered from the bundled set. */
+export const IconName = Slug.annotate({ description: "Lucide icon name" })
+export type IconName = typeof IconName.Type
+
+/** A month, `YYYY-MM`. Formatted per locale when rendered. */
+export const YearMonth = Schema.String.check(
+  Schema.isPattern(/^\d{4}-(0[1-9]|1[0-2])$/, { message: "Use YYYY-MM" })
+)
+export type YearMonth = typeof YearMonth.Type
+
+/** An ISO 639-1 language code, such as `fr`. */
+export const LanguageCode = Schema.String.check(
+  Schema.isPattern(/^[a-z]{2}$/, { message: "Use a two-letter language code" })
+)
+
+/**
+ * Where a link goes: an absolute URL (`https:`, `mailto:`, `tel:`), or a path
+ * inside the site starting with `/`, printed under the current locale.
+ */
+export const Href = Schema.String.check(
+  Schema.isPattern(/^(https?:\/\/|mailto:|tel:|\/)/, { message: "Use https://, mailto:, tel: or a /path" })
+)
+export type Href = typeof Href.Type
+
+export const Link = Schema.Struct({
+  label: Text,
+  href: Href,
+  icon: Schema.NullOr(IconName)
+})
+export type Link = typeof Link.Type
+
+export const SpokenLanguage = Schema.Struct({
+  code: LanguageCode,
+  level: Text
+})
+
+export const SkillItem = Schema.Struct({
+  text: Text,
+  /** Shown struck through on the site, left out of the export. */
+  joke: Schema.Boolean
+})
+
+export const SkillGroup = Schema.Struct({
+  id: Slug,
+  title: Text,
+  items: Schema.Array(SkillItem)
+})
+export type SkillGroup = typeof SkillGroup.Type
+
+export const Settings = Schema.Struct({
+  /** Page description for search engines and link previews. */
+  description: Text,
+  footer: Text
+})
+export type Settings = typeof Settings.Type
+
+/** Ids within one list must be unique. */
+const uniqueBy = <A>(key: (a: A) => string, what: string) =>
+  Schema.makeFilter<ReadonlyArray<A>>((items) => {
+    const seen = new Set<string>()
+    for (const item of items) {
+      const k = key(item)
+      if (seen.has(k)) return `Duplicate ${what} "${k}"`
+      seen.add(k)
+    }
+    return undefined
+  })
+
+// ---------------------------------------------------------------------------
+// The model, parameterised by its Markdown representation
+// ---------------------------------------------------------------------------
+
+const contentModel = <M extends Schema.Top>(markdown: M) => {
+  /** Markdown, one value per locale. */
+  const Markdown = Localized(markdown)
+
+  const Profile = Schema.Struct({
+    name: Schema.String,
+    /** One-line title, used in the export and page metadata. */
+    headline: Text,
+    /** Rotating roles in the hero. */
+    roles: Localized(Schema.Array(Schema.String)),
+    location: Text,
+    /** Short bio. Markdown, so the school or employers can be linked inline. */
+    bio: Markdown,
+    photo: Schema.NullOr(MediaId),
+    photoAlt: Text,
+    languages: Schema.Array(SpokenLanguage),
+    /** Contact and external links (email, phone, LinkedIn, GitHub, school...). */
+    links: Schema.Array(Link)
+  })
+
+  const ExperienceHighlight = Schema.Struct({
+    title: Text,
+    description: Markdown,
+    technologies: Schema.Array(Schema.String)
+  })
+
+  const Experience = Schema.Struct({
+    id: Slug,
+    role: Text,
+    company: Schema.String,
+    location: Text,
+    start: YearMonth,
+    /** `null` while the position is current. */
+    end: Schema.NullOr(YearMonth),
+    /** Languages worked in, as language codes. */
+    workLanguages: Schema.Array(LanguageCode),
+    summary: Markdown,
+    technologies: Schema.Array(Schema.String),
+    highlights: Schema.Array(ExperienceHighlight)
+  })
+
+  const Project = Schema.Struct({
+    id: Slug,
+    /** URL segment: `/en/projects/<slug>`. */
+    slug: Slug,
+    title: Text,
+    /** One or two sentences for lists and cards. */
+    summary: Text,
+    /** The full write-up on the project page. */
+    body: Markdown,
+    /** Where or for whom, such as "STMicroelectronics | Catania, Italy". */
+    context: Text,
+    icon: IconName,
+    cover: Schema.NullOr(MediaId),
+    gallery: Schema.Array(MediaId),
+    technologies: Schema.Array(Schema.String),
+    tags: Schema.Array(Schema.String),
+    links: Schema.Array(Link),
+    featured: Schema.Boolean
+  })
+
+  /** A free-form Markdown page at `/<locale>/<slug>`. */
+  const Page = Schema.Struct({
+    id: Slug,
+    slug: Slug,
+    title: Text,
+    body: Markdown,
+    /** Listed pages appear in navigation and the command palette. */
+    listed: Schema.Boolean
+  })
+
+  const sectionFields = {
+    /** Anchor on the home page, such as `#projects`. */
+    id: Slug,
+    visible: Schema.Boolean,
+    title: Text
+  }
+
+  /**
+   * The home page, top to bottom. Reordering, hiding or adding a section is
+   * an edit to this list. A new kind of section is a new case here plus its
+   * view.
+   */
+  const Section = Schema.TaggedUnion({
+    Hero: { id: Slug, visible: Schema.Boolean },
+    Experience: sectionFields,
+    Projects: sectionFields,
+    Skills: sectionFields,
+    Markdown: { ...sectionFields, body: Markdown }
+  })
+
+  const fields = {
+    settings: Settings,
+    profile: Profile,
+    sections: Schema.Array(Section).check(uniqueBy((s: typeof Section.Type) => s.id, "section id")),
+    experiences: Schema.Array(Experience).check(uniqueBy((e: typeof Experience.Type) => e.id, "experience id")),
+    projects: Schema.Array(Project).check(
+      uniqueBy((p: typeof Project.Type) => p.id, "project id"),
+      uniqueBy((p: typeof Project.Type) => p.slug, "project slug")
+    ),
+    skillGroups: Schema.Array(SkillGroup).check(uniqueBy((g: SkillGroup) => g.id, "skill group id")),
+    pages: Schema.Array(Page).check(
+      uniqueBy((p: typeof Page.Type) => p.id, "page id"),
+      uniqueBy((p: typeof Page.Type) => p.slug, "page slug")
+    )
+  }
+
+  return { Markdown, Profile, Experience, Project, Page, Section, fields }
+}
+
+// ---------------------------------------------------------------------------
+// Source content: stored and edited
+// ---------------------------------------------------------------------------
+
+const source = contentModel(MarkdownSource)
+
+export const Markdown = source.Markdown
+export type Markdown = typeof Markdown.Type
+export const Profile = source.Profile
+export type Profile = typeof Profile.Type
+export const Experience = source.Experience
+export type Experience = typeof Experience.Type
+export const Project = source.Project
+export type Project = typeof Project.Type
+export const Page = source.Page
+export type Page = typeof Page.Type
+export const Section = source.Section
+export type Section = typeof Section.Type
+
+export const SiteContent = Schema.Struct(source.fields)
+export type SiteContent = typeof SiteContent.Type
+
+// ---------------------------------------------------------------------------
+// Published content: what the public site renders
+// ---------------------------------------------------------------------------
+
+const published = contentModel(MarkdownDocument.Document)
+
+/** Pixel size of a stored image, so pages reserve its space before it loads. */
+export const MediaSize = Schema.Struct({ width: Schema.Int, height: Schema.Int })
+export type MediaSize = typeof MediaSize.Type
+
+export const PublishedContent = Schema.Struct({
+  ...published.fields,
+  /** Sizes of every image the content references. */
+  media: Schema.Record(Schema.String, MediaSize)
+})
+export type PublishedContent = typeof PublishedContent.Type
+
+export declare namespace Published {
+  export type Markdown = typeof published.Markdown.Type
+  export type Profile = typeof published.Profile.Type
+  export type Experience = typeof published.Experience.Type
+  export type Project = typeof published.Project.Type
+  export type Page = typeof published.Page.Type
+  export type Section = typeof published.Section.Type
+}
+
+// ---------------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------------
+
+const emptyText: Text = { en: "", fr: "" }
+
+/** A valid, empty site: what a fresh database starts from. */
+export const emptySiteContent: SiteContent = {
+  settings: { description: emptyText, footer: emptyText },
+  profile: {
+    name: "",
+    headline: emptyText,
+    roles: { en: [], fr: [] },
+    location: emptyText,
+    bio: emptyText,
+    photo: null,
+    photoAlt: emptyText,
+    languages: [],
+    links: []
+  },
+  sections: [{ _tag: "Hero", id: "home", visible: true }],
+  experiences: [],
+  projects: [],
+  skillGroups: [],
+  pages: []
+}
+
+/** Every media id the content references. */
+export const referencedMedia = (content: Pick<SiteContent, "profile" | "projects">): ReadonlySet<MediaId> => {
+  const ids = new Set<MediaId>()
+  if (content.profile.photo !== null) ids.add(content.profile.photo)
+  for (const project of content.projects) {
+    if (project.cover !== null) ids.add(project.cover)
+    for (const id of project.gallery) ids.add(id)
+  }
+  return ids
+}

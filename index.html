@@ -5,9 +5,20 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="dark light" />
     <link rel="icon" href="data:," />
+    <script>
+      // Before first paint, so the page never flashes the wrong theme.
+      // The theme toggle stores "light" or "dark" under this key.
+      try {
+        var saved = localStorage.getItem("theme")
+        var theme = saved === "light" || saved === "dark"
+          ? saved
+          : matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark"
+        document.documentElement.dataset.theme = theme
+      } catch (_) {}
+    </script>
     <link rel="stylesheet" href="/src/styles.css" />
   </head>
-  <body class="bg-bg text-fg antialiased">
+  <body class="bg-bg text-fg">
     <div id="app"><!--app-html--></div>
     <script type="module" src="/src/entry.client.ts"></script>
   </body>

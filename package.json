@@ -3,6 +3,9 @@
   "private": true,
   "version": "0.0.1",
   "type": "module",
+  "imports": {
+    "#*": "./src/*.ts"
+  },
   "packageManager": "pnpm@11.10.0",
   "engines": {
     "node": ">=24"
@@ -20,13 +23,16 @@
     "test": "vitest",
     "test:run": "vitest run",
     "verify": "pnpm check && pnpm lint && pnpm test:run",
+    "content:import": "node scripts/import-legacy.ts",
     "vendor:update": "node scripts/vendor.mjs update",
     "vendor:list": "node scripts/vendor.mjs list"
   },
   "dependencies": {
     "@effect/platform-node": "4.2.1",
     "@effect/sql-sqlite-node": "4.2.1",
-    "effect": "4.2.1"
+    "effect": "4.2.1",
+    "lucide": "1.90.0",
+    "sharp": "0.35.6"
   },
   "devDependencies": {
     "@effect/tsgo": "^0.76.2",

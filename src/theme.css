@@ -1,33 +1,150 @@
 /*
- * Design tokens. This is the only file to edit to restyle the site:
- * components use the semantic names below (bg, fg, muted, accent, ...),
- * never raw colors.
+ * Design tokens: the only file to edit to restyle the site.
  *
- * Dark is the default; `data-theme="light"` on <html> switches.
+ * Components use the semantic names below through Tailwind (`bg-surface`,
+ * `text-muted`, `border-border`, `rounded-tile`, `font-mono`...), never raw
+ * colors, so a new look is a new set of values here.
+ *
+ * Theme: dark by default. `data-theme="light"` on any element switches it
+ * and its descendants. The script in index.html sets `data-theme` on <html>
+ * before first paint: the saved choice, else the system preference.
  */
+
 @theme {
   --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "Geist Mono Variable", ui-monospace, "SFMono-Regular", monospace;
 
-  --color-bg: oklch(0.15 0.005 265);
-  --color-surface: oklch(0.19 0.006 265);
-  --color-border: oklch(0.28 0.008 265);
+  /* Surfaces, darkest to lightest. */
+  --color-bg: oklch(0.145 0.004 265);
+  --color-surface: oklch(0.175 0.005 265);
+  --color-raised: oklch(0.21 0.006 265);
+  --color-border: oklch(0.27 0.007 265);
+  --color-border-strong: oklch(0.36 0.008 265);
+
+  /* Text. */
   --color-fg: oklch(0.96 0.003 265);
-  --color-muted: oklch(0.68 0.01 265);
-  --color-accent: oklch(0.78 0.14 195);
+  --color-muted: oklch(0.72 0.01 265);
+  --color-subtle: oklch(0.55 0.012 265);
+
+  /* Accents. `accent` marks interaction (links, focus, prompts); `accent-2`
+     only appears in decorative gradients. */
+  --color-accent: oklch(0.8 0.15 62);
+  --color-accent-fg: oklch(0.2 0.04 55);
+  --color-accent-2: oklch(0.72 0.17 15);
+  --color-success: oklch(0.78 0.15 150);
+  --color-warning: oklch(0.88 0.15 100);
   --color-danger: oklch(0.7 0.17 25);
 
-  --radius-tile: 0.875rem;
+  --radius-tile: 1rem;
+  --radius-control: 0.625rem;
+
+  --shadow-tile: 0 1px 0 0 oklch(1 0 0 / 0.04) inset, 0 8px 24px -12px oklch(0 0 0 / 0.5);
+  --shadow-glow: 0 0 0 1px oklch(0.8 0.15 62 / 0.25), 0 0 32px -8px oklch(0.8 0.15 62 / 0.35);
+
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
 }
 
+/* Light values. */
 @layer base {
   [data-theme="light"] {
     --color-bg: oklch(0.985 0.002 265);
     --color-surface: oklch(1 0 0);
-    --color-border: oklch(0.9 0.005 265);
+    --color-raised: oklch(0.965 0.003 265);
+    --color-border: oklch(0.91 0.004 265);
+    --color-border-strong: oklch(0.82 0.006 265);
     --color-fg: oklch(0.2 0.01 265);
-    --color-muted: oklch(0.48 0.012 265);
-    --color-accent: oklch(0.55 0.13 200);
+    --color-muted: oklch(0.45 0.012 265);
+    --color-subtle: oklch(0.6 0.01 265);
+    --color-accent: oklch(0.55 0.16 50);
+    --color-accent-fg: oklch(0.99 0.01 60);
+    --color-accent-2: oklch(0.58 0.19 15);
+    --color-success: oklch(0.55 0.14 150);
+    --color-warning: oklch(0.68 0.15 95);
     --color-danger: oklch(0.55 0.19 25);
+    --shadow-tile: 0 1px 2px 0 oklch(0 0 0 / 0.04), 0 8px 24px -16px oklch(0 0 0 / 0.18);
+    --shadow-glow: 0 0 0 1px oklch(0.55 0.16 50 / 0.25), 0 0 24px -8px oklch(0.55 0.16 50 / 0.3);
+    color-scheme: light;
+  }
+
+  [data-theme="dark"] {
+    color-scheme: dark;
+  }
+
+  html {
+    color-scheme: dark;
+    background-color: var(--color-bg);
+    color: var(--color-fg);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background-color: color-mix(in oklch, var(--color-accent) 35%, transparent);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* A faint dot grid, the page backdrop. */
+@utility bg-grid {
+  background-image: radial-gradient(
+    color-mix(in oklch, var(--color-fg) 9%, transparent) 1px,
+    transparent 1px
+  );
+  background-size: 24px 24px;
+}
+
+/* Text filled with the accent gradient. */
+@utility text-gradient {
+  background-image: linear-gradient(100deg, var(--color-accent), var(--color-accent-2));
+  background-clip: text;
+  color: transparent;
+}
+
+/* A blinking terminal cursor after the element's text. */
+@utility caret {
+  &::after {
+    content: "";
+    display: inline-block;
+    width: 0.55ch;
+    height: 1.05em;
+    margin-left: 0.15ch;
+    vertical-align: text-bottom;
+    background-color: var(--color-accent);
+    animation: caret-blink 1.1s steps(1) infinite;
+  }
+}
+
+@keyframes caret-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* Entrance of a rotating role (RoleTicker). */
+@theme {
+  --animate-role-in: role-in 420ms var(--ease-standard) both;
+}
+
+@keyframes role-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.6em);
+    filter: blur(4px);
   }
 }

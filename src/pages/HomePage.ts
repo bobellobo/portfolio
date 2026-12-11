@@ -1,53 +1,84 @@
+import { Container } from "#components/primitives"
+import { ExperienceSection } from "#components/sections/ExperienceSection"
+import { Hero } from "#components/sections/Hero"
+import { MarkdownSection } from "#components/sections/MarkdownSection"
+import { ProjectsSection } from "#components/sections/ProjectsSection"
+import { SkillsSection } from "#components/sections/SkillsSection"
+import { LoadingScreen, UnavailableScreen } from "#components/states"
+import { GetContent } from "#content/GetContent"
+import { Locale } from "#domain/Locale"
+import { AppRoute } from "#routes"
 import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
-import { Component, Head } from "effect/ui"
+import { Head } from "effect/ui"
 import { Html } from "effect/ui/html"
-import { GetSite } from "../content/GetSite.ts"
-import { Locale } from "../domain/Locale.ts"
-import { AppRoute } from "../routes.ts"
 
+/** The home page: the published sections, in order. */
 export const HomePage = Html.component({
   name: "HomePage",
   props: Schema.Struct({ locale: Locale }),
-  model: Schema.Struct({ locale: Locale }),
+  model: Schema.Struct({}),
   message: Schema.Never,
-  queries: { site: { query: GetSite, args: ({ model }) => ({ locale: model.locale }) } }
+  queries: { content: { query: GetContent, args: () => ({}) } }
 }).make({
-  init: ($) => ({ locale: $.props.locale }),
+  init: () => ({}),
   update: ($) => $.model,
-  head: ({ queries }) =>
-    AsyncResult.isSuccess(queries.site) ? [Head.title(queries.site.value.name)] : [Head.title("Loading")],
-  view: (h, model) =>
-    h.main
-      .class("mx-auto flex min-h-dvh max-w-3xl flex-col justify-center gap-6 px-6")
-      .children(
-        h.p
-          .class("font-mono text-sm text-accent")
-          .children(`~/${model.locale} $ whoami`),
-        AsyncResult.match(h.queries.site, {
-          onInitial: () => h.p.class("font-mono text-muted").children("loading…"),
-          onFailure: () => h.p.class("font-mono text-danger").children("error: content unavailable"),
-          onSuccess: ({ value }) =>
-            h.div
-              .class("flex flex-col gap-2")
-              .children(
-                h.h1
-                  .class("text-5xl font-semibold tracking-tight text-fg")
-                  .children(value.name),
-                h.p.class("text-xl text-muted").children(value.tagline)
-              )
-        }),
-        h.nav
-          .class("flex gap-3 font-mono text-sm")
-          .children(
-            h.a
-              .class("text-muted hover:text-fg")
-              .attr("href", AppRoute.Home.href({ params: { locale: "en" } }))
-              .children("[en]"),
-            h.a
-              .class("text-muted hover:text-fg")
-              .attr("href", AppRoute.Home.href({ params: { locale: "fr" } }))
-              .children("[fr]")
-          )
-      )
-}).pipe(Component.provide(GetSite.layer))
+  head: ({ queries, props }) =>
+    AsyncResult.isSuccess(queries.content)
+      ? [Head.title(queries.content.value.profile.headline[props.locale])]
+      : [],
+  view: (h) => {
+    const { locale } = h.props
+    return AsyncResult.match(h.queries.content, {
+      onInitial: () => LoadingScreen(h, locale),
+      onFailure: () => UnavailableScreen(h, locale),
+      onSuccess: ({ value: content }) => {
+        const visible = content.sections.filter((section) => section.visible)
+        const projects = visible.find((section) => section._tag === "Projects")
+        return Container(h)
+          .class("flex flex-col gap-20 sm:gap-28")
+          .children(visible.map((section) => {
+            switch (section._tag) {
+              case "Hero":
+                return Hero(h, {
+                  id: section.id,
+                  content,
+                  locale,
+                  projectsHref: projects === undefined ? undefined : `#${projects.id}`
+                })
+              case "Experience":
+                return ExperienceSection(h, {
+                  id: section.id,
+                  title: section.title[locale],
+                  experiences: content.experiences,
+                  locale
+                })
+              case "Projects":
+                return ProjectsSection(h, {
+                  id: section.id,
+                  title: section.title[locale],
+                  projects: content.projects,
+                  media: content.media,
+                  locale,
+                  hrefOf: (project) => AppRoute.Project.href({ params: { locale, slug: project.slug } })
+                })
+              case "Skills":
+                return SkillsSection(h, {
+                  id: section.id,
+                  title: section.title[locale],
+                  groups: content.skillGroups,
+                  locale
+                })
+              case "Markdown":
+                return MarkdownSection(h, {
+                  id: section.id,
+                  title: section.title[locale],
+                  body: section.body,
+                  locale
+                })
+            }
+          }))
+      }
+    })
+  }
+})

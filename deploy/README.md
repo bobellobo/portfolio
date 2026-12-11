@@ -20,6 +20,19 @@ SQLite lives in `./data` on the VPS. Your existing Caddy terminates HTTPS.
 3. Add the site to Caddy (see `Caddyfile.example`) and reload Caddy.
 4. Point `bobellobo.com` (A/AAAA) and `www` (CNAME) at the VPS.
 
+## First content
+
+The runtime image has no import tooling. Import locally, then copy the data folder before the
+first start:
+
+```sh
+# on your machine
+pnpm content:import ../resume/content --publish
+scp -r data/portfolio.db data/media <vps>:~/portfolio/data/
+# on the VPS
+sudo chown -R 1000:1000 ~/portfolio/data
+```
+
 ## GitHub repository secrets
 
 | Secret        | Value                                                      |
@@ -40,5 +53,5 @@ TAG=<commit-sha> docker compose pull && TAG=<commit-sha> docker compose up -d
 
 ## Backups
 
-The whole site state is `~/portfolio/data/portfolio.db` (+ `-wal`). Back it up with
+The whole site state is `~/portfolio/data/`: `portfolio.db` (+ `-wal`) and the `media/` folder. Back it up with
 `sqlite3 data/portfolio.db ".backup backup.db"`, or copy the folder while the container is stopped.

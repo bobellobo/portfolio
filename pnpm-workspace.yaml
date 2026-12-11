@@ -4,3 +4,5 @@ packages:
   - "."
 allowBuilds:
   dprint: true
+minimumReleaseAgeExclude:
+  - lucide@1.90.0

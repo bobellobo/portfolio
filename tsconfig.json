@@ -1,6 +1,13 @@
 {
   "$schema": "https://json.schemastore.org/tsconfig",
-  "include": ["src/**/*.ts", "host/**/*.ts", "scripts/**/*.mjs", "vite.config.ts", "vitest.config.ts"],
+  "include": [
+    "src/**/*.ts",
+    "host/**/*.ts",
+    "scripts/**/*.ts",
+    "scripts/**/*.mjs",
+    "vite.config.ts",
+    "vitest.config.ts"
+  ],
   "exclude": ["node_modules", "dist", "repos"],
   "compilerOptions": {
     "target": "ES2022",
@@ -32,7 +39,8 @@
       "namespaceImportPackages": ["effect", "@effect/*"],
       "diagnosticSeverity": {
         "unstableApiUsage": "off",
-        "experimentalApiUsage": "off"
+        "experimentalApiUsage": "off",
+        "schemaClassMissingBrand": "off"
       },
       "ignoreEffectWarningsInTscExitCode": true
     }]

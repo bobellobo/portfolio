@@ -36,25 +36,86 @@ One Node process serves everything. In dev, Vite runs `src/entry.server.ts` per 
 (`HtmlServerVite` plugin). In production, `vite build` emits `dist/client` and `dist/server/index.js`,
 and `host/main.ts` serves the static files and passes everything else to the server entry.
 
-- `src/domain/`: Schemas and the `HttpApi` definition, shared by server and browser. No I/O.
-- `src/content/`: `ContentSource` (the data gateway) and the `Query.Service`s components use.
+Layout follows the effect/ui project-structure guide
+(`repos/effect/ai-docs/src/90_ui/02_composition/70_project-structure.ts`):
+
+- `src/domain/`: Schemas, the `HttpApi`, pure helpers (`UiText.ts`: interface strings and date/language
+  formatting). Imports only `domain/` and packages. No I/O.
+- `src/content/`: the content slice: `ContentSource` (data gateway) and the `GetContent` query.
   Server provides `ContentSource` from SQLite, the browser from the HTTP API: same components both sides.
-- `src/pages/`, `src/App.ts`, `src/routes.ts`: UI. Routes are a typed `Route.union`, locale in the path.
-- `src/server/`: server-only code (SQLite, migrations, API handlers). Never imported by browser code.
-- `src/entry.server.ts` / `src/entry.client.ts`: provide platform Layers only.
-- `src/theme.css`: design tokens. Restyle here; components use semantic Tailwind colors
-  (`bg`, `surface`, `border`, `fg`, `muted`, `accent`, `danger`), never raw colors.
+- `src/components/`: components and view functions that use no slice: design-system primitives,
+  `SiteHeader`, `SiteFooter`, `RoleTicker`, status screens, and the home `sections/`.
+- `src/pages/`: one file per route, folders mirror the URL (`pages/projects/ProjectPage.ts`).
+- `src/App.ts`, `src/routes.ts`, entries: the root. Routes are a typed `Route.union`, locale first.
+- `src/server/`: server-only code (SQLite, stores, migrations, API handlers, `publishContent`).
 - `host/main.ts`: production HTTP host. `deploy/`: compose file, Caddy example, VPS guide.
-- `*.cases.ts`: DevTools workbench cases at `/__workbench/`. `*.test.ts`: Vitest (`@effect/vitest`).
+
+Imports: inside a top-level folder, relative with `.ts`; across folders, the `#` alias without
+extension (`#domain/Content`, `#components/Icon`, `#routes`), declared in `package.json` `imports`.
+Arrows point one way: domain ← content ← components ← pages ← App/entries; server imports domain and content.
 
 Only `queries` run during server rendering; Commands and Subscriptions wait for the browser.
-Data a page needs in its first HTML must come from a component query.
+Data a page needs in its first HTML must come from a component query. `GetContent` is provided once,
+on `App`; pages read it through their own `queries` entry (one shared cache entry).
+
+Rendering rules:
+
+- Read props in `view` with `h.props`; don't copy props into the Model.
+- Output must be identical on server and browser (hydration): no `Date.now`, `Math.random`, `Intl`
+  date formatting or theme-dependent markup in views. Theme-dependent UI is done in CSS
+  (`in-data-[theme=light]:`), dates with `formatMonth`.
+- Status screens set `data-http-status`; `entry.server.ts` turns it into the HTTP status (404, 503).
+
+## Design system
+
+- **Tokens** live only in `src/theme.css` (colors, fonts, radii, shadows, light overrides). Components
+  use semantic Tailwind names (`bg-surface`, `text-muted`, `border-border`, `rounded-tile`,
+  `shadow-glow`...), never raw colors or hex values. Custom utilities: `bg-grid`, `text-gradient`, `caret`.
+- **Theme**: dark default; the inline script in `index.html` sets `data-theme` on `<html>` before
+  paint (saved `localStorage.theme`, else system preference). `data-theme="light"` on any element
+  scopes the light theme to it.
+- **Primitives** (`src/components/primitives.ts`): view functions returning builders: `Container`,
+  `BentoGrid`, `Tile`, `LinkTile`, `Prompt`, `SectionHeading`, `Label`, `Tag`, `TagList`, `Kbd`,
+  `StatusDot`, `ButtonLink`, `IconLink`, `TextLink`, `buttonClasses`. External links get
+  `target=_blank rel=noopener noreferrer` automatically.
+- **Icons** (`src/components/Icon.ts`): bundled Lucide subset, inline SVG. Add one by importing it from
+  `lucide` and listing it in `icons`. No brand icons (Lucide removed them); unknown names render a
+  placeholder.
+- **Markdown** (`src/components/Prose.ts`): renders a parsed `Markdown.Document`. Parse on the server so the
+  parser never ships to the browser. Internal links (`/path`) are printed under the current locale.
+- **Workbench**: `src/components/DesignSystem.ts` shows every token and primitive; open
+  `/__workbench/DesignSystem/dark` (or `/light`) during `pnpm dev`. Add `*.cases.ts` for new components.
+- Tailwind scans only `src/` and `index.html` (`src/styles.css`); never let it scan `repos/`.
+
+## Content model
+
+All editable content is one `SiteContent` document (`src/domain/Content.ts`): settings, profile, the
+ordered home `sections` (a tagged union: Hero, Experience, Projects, Skills, Markdown), and the
+experiences, projects, skill groups and pages collections. Visitor-facing text is `Localized`
+(`{ en, fr }`); long text is Markdown. Images are referenced by `MediaId`.
+
+- **Draft / publish**: `ContentStore` keeps one draft (optimistic `revision`) and immutable releases.
+  `publish` snapshots the draft; the public site reads the latest release (cached in memory).
+  Rollback = `restore(releaseId)` then `publish`.
+- **Changing the model**: stored drafts and releases are decoded with the current Schema. A breaking
+  change (renamed or required field) needs a data migration in `src/server/migrations/` that rewrites
+  the JSON in `draft` and `releases`, or a Schema default for the new field.
+- **Media**: `MediaStore` converts uploads to WebP (max 1920px), names them by content hash, stores
+  them in `MEDIA_DIR` (default `data/media`), and serves them at `/media/<id>.webp`.
+- **Legacy import**: `pnpm content:import ../resume/content --publish` (read-only on the old repo).
 
 ## Database
 
 SQLite via `@effect/sql-sqlite-node` (`node:sqlite`, Node 24+). Migrations live in
 `src/server/migrations/` and are registered in its `index.ts`; append new ones, never edit applied ones.
 `DATABASE_PATH` (default `data/portfolio.db`, gitignored) selects the file.
+
+## Gotchas
+
+- `HttpRouter` route handlers only receive request-scoped services. Resolve app services (stores,
+  sources) when the route Layer is built (`Layer.unwrap` / `HttpApiBuilder.group`'s generator) and
+  close over them; `Layer.provide` on a route layer does not reach the handler at request time.
+- The dev server disables request logging; reproduce server errors in a test instead.
 
 ## Commands
 

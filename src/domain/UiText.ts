@@ -1,0 +1,98 @@
+/**
+ * Interface text that isn't content: labels, buttons, empty states.
+ * Content (titles, bios, projects...) lives in the database instead.
+ */
+import type { Locale } from "./Locale.ts"
+
+const en = {
+  skipToContent: "Skip to content",
+  nav: "Main navigation",
+  home: "Home",
+  switchLanguage: "Lire en français",
+  languageName: "English",
+  toggleTheme: "Toggle light and dark theme",
+  contact: "Contact",
+  location: "Based in",
+  languages: "Languages",
+  links: "Links",
+  present: "Present",
+  viewProjects: "See projects",
+  viewProject: "Read the case study",
+  backToProjects: "All projects",
+  technologies: "Technologies",
+  keywords: "Keywords",
+  externalLinks: "Links",
+  gallery: "Gallery",
+  highlights: "Highlights",
+  workLanguages: "Working languages",
+  loading: "Loading…",
+  unavailableTitle: "Nothing here yet",
+  unavailable: "The site content is not available right now. Please come back later.",
+  notFoundTitle: "Page not found",
+  notFound: "No such file or directory.",
+  backHome: "cd ~",
+  builtWith: "Built with Effect"
+}
+
+export type UiText = typeof en
+
+const fr: UiText = {
+  skipToContent: "Aller au contenu",
+  nav: "Navigation principale",
+  home: "Accueil",
+  switchLanguage: "Read in English",
+  languageName: "Français",
+  toggleTheme: "Basculer entre thème clair et sombre",
+  contact: "Contact",
+  location: "Basé à",
+  languages: "Langues",
+  links: "Liens",
+  present: "Aujourd'hui",
+  viewProjects: "Voir les projets",
+  viewProject: "Lire l'étude de cas",
+  backToProjects: "Tous les projets",
+  technologies: "Technologies",
+  keywords: "Mots-clés",
+  externalLinks: "Liens",
+  gallery: "Galerie",
+  highlights: "Points clés",
+  workLanguages: "Langues de travail",
+  loading: "Chargement…",
+  unavailableTitle: "Rien ici pour l'instant",
+  unavailable: "Le contenu du site n'est pas disponible pour le moment. Revenez plus tard.",
+  notFoundTitle: "Page introuvable",
+  notFound: "Aucun fichier ou dossier de ce type.",
+  backHome: "cd ~",
+  builtWith: "Construit avec Effect"
+}
+
+export const uiText = (locale: Locale): UiText => (locale === "fr" ? fr : en)
+
+const monthNames: Record<Locale, ReadonlyArray<string>> = {
+  en: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+  fr: ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."]
+}
+
+/**
+ * `2022-09` → "Sep 2022" / "sept. 2022". Hand-rolled instead of `Intl` so
+ * the server and every browser print exactly the same text (hydration).
+ */
+export const formatMonth = (yearMonth: string, locale: Locale) => {
+  const [year, month] = yearMonth.split("-")
+  return `${monthNames[locale][Number(month) - 1] ?? ""} ${year}`
+}
+
+export const formatPeriod = (start: string, end: string | null, locale: Locale) =>
+  `${formatMonth(start, locale)} — ${end === null ? uiText(locale).present : formatMonth(end, locale)}`
+
+const languageNames: Record<string, Record<Locale, string>> = {
+  en: { en: "English", fr: "Anglais" },
+  fr: { en: "French", fr: "Français" },
+  it: { en: "Italian", fr: "Italien" },
+  es: { en: "Spanish", fr: "Espagnol" },
+  de: { en: "German", fr: "Allemand" },
+  pt: { en: "Portuguese", fr: "Portugais" }
+}
+
+/** `it` → "Italian" / "Italien"; unknown codes print in upper case. */
+export const languageName = (code: string, locale: Locale) => languageNames[code]?.[locale] ?? code.toUpperCase()
