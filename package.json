@@ -14,7 +14,7 @@
     "prepare": "effect-tsgo patch --oxlint",
     "dev": "vite",
     "build": "pnpm check && vite build",
-    "start": "node --conditions=production host/main.ts",
+    "start": "node --conditions=production --env-file-if-exists=.env host/main.ts",
     "preview": "pnpm build && pnpm start",
     "check": "tsc --noEmit",
     "lint": "oxlint --disable-nested-config && dprint check",
@@ -24,6 +24,7 @@
     "test:run": "vitest run",
     "verify": "pnpm check && pnpm lint && pnpm test:run",
     "content:import": "node scripts/import-legacy.ts",
+    "admin:hash": "node scripts/admin-hash.ts",
     "vendor:update": "node scripts/vendor.mjs update",
     "vendor:list": "node scripts/vendor.mjs list"
   },

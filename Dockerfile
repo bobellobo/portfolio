@@ -17,7 +17,8 @@ FROM node:24-slim
 WORKDIR /app
 ENV NODE_ENV=production \
     PORT=3000 \
-    DATABASE_PATH=/data/portfolio.db \n    MEDIA_DIR=/data/media
+    DATABASE_PATH=/data/portfolio.db \
+    MEDIA_DIR=/data/media
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
 COPY package.json ./

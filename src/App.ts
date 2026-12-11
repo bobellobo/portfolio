@@ -14,7 +14,14 @@ import { Html, HtmlHead } from "effect/ui/html"
 import { HomePage } from "./pages/HomePage.ts"
 import { MarkdownPage } from "./pages/MarkdownPage.ts"
 import { ProjectPage } from "./pages/projects/ProjectPage.ts"
-import { AppRoute, homeSection, localeOf, withLocale } from "./routes.ts"
+import { AppRoute, homeSection, isAdminRoute, localeOf, withLocale } from "./routes.ts"
+
+// The admin loads in its own chunk on its first visit: the public site never
+// downloads it. Nothing may import "#admin/AdminApp" statically.
+const AdminApp = Component.lazy(
+  "AdminApp",
+  () => import("#admin/AdminApp").then((module) => module.AdminApp)
+)
 
 export const AppMessage = UiSchema.TaggedEnum({
   ChangedRoute: { route: AppRoute }
@@ -26,6 +33,8 @@ export const AppMessage = UiSchema.TaggedEnum({
  */
 export const transitionOf = (from: AppRoute, to: AppRoute): ReadonlyArray<string> | undefined => {
   if (AppRoute.printPath(from) === AppRoute.printPath(to)) return undefined
+  // The admin is a tool: its pages switch instantly.
+  if (isAdminRoute(from) || isAdminRoute(to)) return undefined
   if (localeOf(from) !== localeOf(to)) return []
   if (from._tag === "Home" && to._tag !== "Home") return ["forward"]
   if (from._tag !== "Home" && to._tag === "Home") return ["back"]
@@ -84,13 +93,20 @@ const paletteItems = (content: PublishedContent, locale: Locale): ReadonlyArray<
   ]
 }
 
+/** Shown while the admin's chunk loads, and by the server (the admin is browser-only). */
+const AdminPlaceholder = <M>(h: Html.H<M>) =>
+  h.div
+    .class("flex min-h-dvh items-center justify-center font-mono text-sm text-subtle")
+    .children("Loading the admin…")
+
 /** The root: site chrome around the page for the current route. */
 export const App = Html.component({
   name: "App",
   props: Schema.Struct({ route: AppRoute }),
   model: Schema.Struct({ route: AppRoute }),
   message: AppMessage,
-  queries: { content: { query: GetContent, args: () => ({}) } }
+  // The admin reads the draft, not the published content.
+  queries: { content: { query: GetContent, args: ({ model }) => (isAdminRoute(model.route) ? undefined : {}) } }
 }).make({
   init: ($) => ({ route: $.props.route }),
   update: {
@@ -103,6 +119,9 @@ export const App = Html.component({
     Router.subscription(AppRoute, model.route, (route) => AppMessage.ChangedRoute({ route }))
   ],
   head: ({ model, queries }) => {
+    if (isAdminRoute(model.route)) {
+      return [HtmlHead.lang("en"), Head.title("Admin"), HtmlHead.meta({ name: "robots", content: "noindex, nofollow" })]
+    }
     const locale = localeOf(model.route)
     if (!AsyncResult.isSuccess(queries.content)) return [HtmlHead.lang(locale)]
     const { profile, settings } = queries.content.value
@@ -114,6 +133,11 @@ export const App = Html.component({
     ]
   },
   view: (h, { route }) => {
+    if (isAdminRoute(route)) {
+      return h.div.class("min-h-dvh bg-bg").children(
+        AdminApp(h, { key: "admin", props: { route }, fallback: () => AdminPlaceholder(h) })
+      )
+    }
     const locale = localeOf(route)
     const home = AppRoute.Home.href({ params: { locale } })
     const content = AsyncResult.isSuccess(h.queries.content) ? h.queries.content.value : undefined
@@ -150,6 +174,10 @@ export const App = Html.component({
               Home: (r) => HomePage(h, { key: AppRoute.printPath(r), props: { locale } }),
               Project: (r) => ProjectPage(h, { key: AppRoute.printPath(r), props: { locale, slug: r.params.slug } }),
               Page: (r) => MarkdownPage(h, { key: AppRoute.printPath(r), props: { locale, slug: r.params.slug } }),
+              // Admin routes return early above.
+              Admin: () => null,
+              AdminArea: () => null,
+              AdminItem: () => null,
               NotFound: () => NotFoundScreen(h, locale, home)
             })
           ),

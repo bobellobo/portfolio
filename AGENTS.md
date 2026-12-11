@@ -49,7 +49,10 @@ Layout follows the effect/ui project-structure guide
   `SiteHeader`, `SiteFooter`, `RoleTicker`, status screens, and the home `sections/`.
 - `src/pages/`: one file per route, folders mirror the URL (`pages/projects/ProjectPage.ts`).
 - `src/App.ts`, `src/routes.ts`, entries: the root. Routes are a typed `Route.union`, locale first.
-- `src/server/`: server-only code (SQLite, stores, migrations, API handlers, `publishContent`).
+- `src/admin/`: the admin, loaded with `Component.lazy` from `App.ts` (its own chunk; never import
+  `#admin/AdminApp` statically) and browser-only (`Component.provide(..., { server: false })`).
+  `AdminApp` owns the only copy of the draft; editors are view functions with an `onChange`.
+- `src/server/`: server-only code (SQLite, stores, migrations, API handlers, admin auth, `publishContent`).
 - `host/main.ts`: production HTTP host. `deploy/`: compose file, Caddy example, VPS guide.
 
 Imports: inside a top-level folder, relative with `.ts`; across folders, the `#` alias without
@@ -129,6 +132,14 @@ experiences, projects, skill groups and pages collections. Visitor-facing text i
   them in `MEDIA_DIR` (default `data/media`), and serves them at `/media/<id>.webp`.
 - **Legacy import**: `pnpm content:import ../resume/content --publish` (read-only on the old repo).
 
+## Admin
+
+- `/admin` routes are part of `AppRoute`; `App` renders them without the site chrome and with `noindex`.
+- Auth: `ADMIN_PASSWORD_HASH` (make it with `pnpm admin:hash`; single-quote it in `.env`, the hash
+  contains `$`). `vite.config.ts` loads `.env` with Node's loader because Vite's expands `$`.
+- `AdminApi` (`src/domain/AdminApi.ts`) is separate from `ContentApi` so its schemas stay out of the
+  public bundle. Its `admin` group is behind the `AdminAuth` cookie middleware.
+
 ## Database
 
 SQLite via `@effect/sql-sqlite-node` (`node:sqlite`, Node 24+). Migrations live in
@@ -157,6 +168,7 @@ Node 24 is pinned for pnpm with `devEngines.runtime` (and for Volta users in `vo
 | `pnpm build`         | Type check, then build `dist/client` and `dist/server`         |
 | `pnpm start`         | Run the production host (`PORT`, `DATABASE_PATH`)              |
 | `pnpm preview`       | `build` then `start`                                           |
+| `pnpm admin:hash`    | Hash an admin password for `ADMIN_PASSWORD_HASH`               |
 | `pnpm vendor:update` | `git subtree pull` every vendored repo                         |
 
 ## Rules

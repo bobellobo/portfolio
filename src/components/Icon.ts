@@ -8,8 +8,10 @@
  */
 import type { Html } from "effect/ui/html"
 import {
+  ArrowDown,
   ArrowLeft,
   ArrowRight,
+  ArrowUp,
   ArrowUpRight,
   Award,
   BookOpen,
@@ -25,6 +27,7 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  CircleAlert,
   CircleDashed,
   Cloud,
   Code,
@@ -53,7 +56,9 @@ import {
   Image,
   Languages,
   Layers,
+  LayoutDashboard,
   Link,
+  LoaderCircle,
   Lock,
   LogOut,
   Mail,
@@ -89,8 +94,10 @@ import {
 } from "lucide"
 
 export const icons = {
+  "arrow-down": ArrowDown,
   "arrow-left": ArrowLeft,
   "arrow-right": ArrowRight,
+  "arrow-up": ArrowUp,
   "arrow-up-right": ArrowUpRight,
   "award": Award,
   "book-open": BookOpen,
@@ -106,6 +113,7 @@ export const icons = {
   "chevron-down": ChevronDown,
   "chevron-left": ChevronLeft,
   "chevron-right": ChevronRight,
+  "circle-alert": CircleAlert,
   "cloud": Cloud,
   "code": Code,
   "command": Command,
@@ -132,7 +140,9 @@ export const icons = {
   "image": Image,
   "languages": Languages,
   "layers": Layers,
+  "layout-dashboard": LayoutDashboard,
   "link": Link,
+  "loader-circle": LoaderCircle,
   "lock": Lock,
   "log-out": LogOut,
   "mail": Mail,

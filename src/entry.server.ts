@@ -6,6 +6,7 @@ import { layerHttp } from "effect/ui/html/HtmlServerHttp"
 import { document } from "virtual:effect/ui/document"
 import { App } from "./App.ts"
 import { AppRoute } from "./routes.ts"
+import { AdminApiLive, AdminAuthServices } from "./server/AdminApiLive.ts"
 import { ContentApiLive } from "./server/ContentApiLive.ts"
 import { ContentSourceSql } from "./server/ContentSourceSql.ts"
 import { ContentStore } from "./server/ContentStore.ts"
@@ -22,16 +23,17 @@ const status = (_route: AppRoute, rendered: HtmlServer.Rendered<unknown>): numbe
   return match === null ? 200 : Number(match[1])
 }
 
-// The whole server: the JSON API, media files and the server-rendered pages
+// The whole server: the JSON APIs, media files and the server-rendered pages
 // on one HttpRouter. In dev Vite runs it per request; `vite build` bundles it
 // into `dist/server/index.js`, which `host/main.ts` serves in production.
 export default Layer.mergeAll(
   ContentApiLive,
+  AdminApiLive,
   MediaRoutes,
   layerHttp(App, { routes: AppRoute, budget: "300 millis", document, status })
 ).pipe(
   Layer.provide(ContentSourceSql),
-  Layer.provide([ContentStore.layer, MediaStore.layer]),
+  Layer.provide([ContentStore.layer, MediaStore.layer, AdminAuthServices]),
   Layer.provide(DatabaseLive),
   Layer.provide(NodeServices.layer)
 )
