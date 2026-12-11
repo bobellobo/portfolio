@@ -37,6 +37,12 @@ scp -r data/portfolio.db data/media <vps>:~/portfolio/data/
 sudo chown -R 1000:1000 ~/portfolio/data
 ```
 
+## Turning on deploys
+
+Pushes to `main` always verify and push the image to GHCR. The deploy job is skipped until the
+repository variable `DEPLOY_ENABLED` is `true` (Settings → Secrets and variables → Actions →
+Variables, or `gh variable set DEPLOY_ENABLED --body true`). Set the secrets below first.
+
 ## GitHub repository secrets
 
 | Secret        | Value                                                      |

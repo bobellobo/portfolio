@@ -50,9 +50,10 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-  # Needs repository secrets VPS_HOST, VPS_USER, VPS_SSH_KEY (see deploy/README.md).
+  # Off until the repository variable DEPLOY_ENABLED is "true". Needs repository
+  # secrets VPS_HOST, VPS_USER, VPS_SSH_KEY (see deploy/README.md).
   deploy:
-    if: github.event_name != 'pull_request'
+    if: github.event_name != 'pull_request' && vars.DEPLOY_ENABLED == 'true'
     needs: image
     runs-on: ubuntu-latest
     environment:
