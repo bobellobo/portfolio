@@ -264,3 +264,77 @@ dialog::backdrop {
     opacity: 0;
   }
 }
+
+/* ---------------------------------------------------------------------------
+ * Expandable details: <details class="expand"> opens and closes smoothly
+ * (where `::details-content` and `interpolate-size` are supported).
+ * ------------------------------------------------------------------------- */
+
+@layer base {
+  :root {
+    interpolate-size: allow-keywords;
+  }
+}
+
+@utility expand {
+  &::details-content {
+    block-size: 0;
+    overflow: hidden;
+    transition:
+      block-size 380ms var(--ease-out-soft),
+      content-visibility 380ms allow-discrete;
+  }
+  &[open]::details-content {
+    block-size: auto;
+  }
+  & > summary {
+    list-style: none;
+    cursor: pointer;
+  }
+  & > summary::-webkit-details-marker {
+    display: none;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * Experience as a git graph: the line draws itself as the section scrolls
+ * through the viewport, and each commit lights up as it crosses the middle.
+ * ------------------------------------------------------------------------- */
+
+@utility graph-fill {
+  transform-origin: 50% 0;
+
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      transform: scaleY(0);
+      animation: draw-y linear both;
+      animation-timeline: --graph;
+      animation-range: entry 40% exit 40%;
+    }
+  }
+}
+
+@keyframes draw-y {
+  to {
+    transform: scaleY(1);
+  }
+}
+
+@utility graph-commit {
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      animation: commit-on linear both;
+      animation-timeline: view();
+      animation-range: cover 40% cover 50%;
+    }
+  }
+}
+
+@keyframes commit-on {
+  from {
+    background-color: var(--color-bg);
+    border-color: var(--color-border-strong);
+    box-shadow: none;
+    scale: 0.8;
+  }
+}
