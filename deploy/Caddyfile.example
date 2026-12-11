@@ -1,0 +1,10 @@
+# Add to your existing Caddyfile, then `caddy reload` (or restart the container).
+bobellobo.com {
+	encode zstd gzip
+	# Host Caddy: 127.0.0.1:3000. Caddy in Docker on a shared network: portfolio:3000.
+	reverse_proxy 127.0.0.1:3000
+}
+
+www.bobellobo.com {
+	redir https://bobellobo.com{uri} permanent
+}

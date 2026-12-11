@@ -1,0 +1,18 @@
+{
+  // Use the workspace TypeScript (patched by `effect-tsgo patch` on install).
+  "typescript.tsdk": "node_modules/typescript/lib",
+  "typescript.enablePromptUseWorkspaceTsdk": true,
+  "typescript.experimental.useTsgo": true,
+
+  // Vendored repos are reference material for agents: keep them out of
+  // auto-imports, search, file watching and the explorer.
+  "typescript.preferences.autoImportFileExcludePatterns": ["repos/**"],
+  "javascript.preferences.autoImportFileExcludePatterns": ["repos/**"],
+  "files.exclude": { "repos/**": true },
+  "files.watcherExclude": { "repos/**": true },
+  "search.exclude": { "repos/**": true },
+
+  "editor.formatOnSave": true,
+  "editor.defaultFormatter": "dprint.dprint",
+  "oxc.enable": true
+}

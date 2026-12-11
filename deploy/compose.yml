@@ -1,0 +1,18 @@
+# Runs on the VPS, next to your existing Caddy.
+#   docker compose pull && docker compose up -d
+services:
+  portfolio:
+    image: ghcr.io/${GITHUB_REPOSITORY:?set GITHUB_REPOSITORY=owner/repo in .env}:${TAG:-latest}
+    restart: unless-stopped
+    env_file: .env
+    volumes:
+      - ./data:/data
+    # Caddy on the host: it proxies to 127.0.0.1:3000.
+    ports:
+      - "127.0.0.1:3000:3000"
+    # Caddy in Docker: remove `ports`, uncomment below, and proxy to portfolio:3000.
+    # networks: [caddy]
+
+# networks:
+#   caddy:
+#     external: true

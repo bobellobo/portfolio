@@ -1,0 +1,11 @@
+node_modules
+dist
+data
+repos
+.git
+.github
+.vscode
+.claude
+coverage
+*.log
+.env*

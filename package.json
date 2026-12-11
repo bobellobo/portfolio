@@ -1,0 +1,57 @@
+{
+  "name": "portfolio",
+  "private": true,
+  "version": "0.0.1",
+  "type": "module",
+  "packageManager": "pnpm@11.10.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "prepare": "effect-tsgo patch --oxlint",
+    "dev": "vite",
+    "build": "pnpm check && vite build",
+    "start": "node --conditions=production host/main.ts",
+    "preview": "pnpm build && pnpm start",
+    "check": "tsc --noEmit",
+    "lint": "oxlint --disable-nested-config && dprint check",
+    "lint:fix": "oxlint --disable-nested-config --fix && dprint fmt",
+    "format": "dprint fmt",
+    "test": "vitest",
+    "test:run": "vitest run",
+    "verify": "pnpm check && pnpm lint && pnpm test:run",
+    "vendor:update": "node scripts/vendor.mjs update",
+    "vendor:list": "node scripts/vendor.mjs list"
+  },
+  "dependencies": {
+    "@effect/platform-node": "4.2.1",
+    "@effect/sql-sqlite-node": "4.2.1",
+    "effect": "4.2.1"
+  },
+  "devDependencies": {
+    "@effect/tsgo": "^0.76.2",
+    "@effect/ui-devtools": "4.2.1",
+    "@effect/vitest": "4.2.1",
+    "@fontsource-variable/geist": "^5.3.1",
+    "@fontsource-variable/geist-mono": "^5.3.1",
+    "@tailwindcss/vite": "4.3.5",
+    "@types/node": "^25.3.0",
+    "dprint": "^0.66.3",
+    "oxlint": "^1.97.0",
+    "oxlint-tsgolint": "^7.0.2009",
+    "tailwindcss": "4.3.5",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
+  },
+  "volta": {
+    "node": "24.24.0"
+  },
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": "24.24.0",
+      "onFail": "download"
+    }
+  }
+}

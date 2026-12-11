@@ -1,0 +1,16 @@
+{
+  "$schema": "./node_modules/@effect/tsgo/oxlint-schema.json",
+  "extends": ["./node_modules/@effect/tsgo/oxlint-presets/recommended.json"],
+  "ignorePatterns": ["repos/**", "dist/**", "node_modules/**"],
+  "rules": {
+    // effect/ui is experimental as a whole; flagging every call is noise.
+    "effecttsgo/experimental-api-usage": "off",
+    "effecttsgo/unstable-api-usage": "off",
+    // Effect's own docs define errors without brands.
+    "effecttsgo/schema-class-missing-brand": "off"
+  },
+  "overrides": [{
+    "files": ["scripts/**", "*.config.ts"],
+    "rules": { "eslint/no-console": "off" }
+  }]
+}

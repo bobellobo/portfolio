@@ -1,0 +1,6 @@
+# Single-package repo: only the root is a workspace package.
+# `repos/**` holds vendored source (git subtree) and must never be installed.
+packages:
+  - "."
+allowBuilds:
+  dprint: true
