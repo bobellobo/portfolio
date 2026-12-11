@@ -4,6 +4,8 @@ Personal portfolio (bobellobo.com), rewritten from Vue 3 to [Effect](https://eff
 Server-rendered and hydrated, content in SQLite edited from an admin dashboard, self-hosted on a VPS
 (Docker behind Caddy). Bilingual: every public URL starts with its locale (`/en`, `/fr`).
 
+Progress, decisions and what's next: [ROADMAP.md](ROADMAP.md). Update it when a phase or item is done.
+
 ## Before writing Effect code
 
 1. Read `repos/effect/LLMS.md` (general Effect v4 guide) before writing any Effect code.
