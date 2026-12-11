@@ -2,12 +2,18 @@ import type { MediaSize, Published } from "#domain/Content"
 import type { Locale } from "#domain/Locale"
 import { uiText } from "#domain/UiText"
 import type { Html } from "effect/ui/html"
+import { bentoSpans, spanClass } from "../bento.ts"
 import { Icon } from "../Icon.ts"
 import { MediaImage } from "../MediaImage.ts"
-import { BentoGrid, LinkTile, SectionHeading, Tag } from "../primitives.ts"
+import { LinkTile, SectionHeading, Tag } from "../primitives.ts"
 
-/** Bento rhythm: the first card and every fourth one are wide. */
-const spanOf = (index: number, featured: boolean) => featured || index % 4 === 0 ? "sm:col-span-4" : "sm:col-span-2"
+/** Cover proportions by span: the wider the card, the more panoramic. */
+const coverClass: Record<number, string> = {
+  2: "aspect-video",
+  3: "aspect-video",
+  4: "aspect-video lg:aspect-[21/9]",
+  6: "aspect-video lg:aspect-[3/1]"
+}
 
 export const ProjectsSection = <M>(
   h: Html.H<M>,
@@ -22,24 +28,30 @@ export const ProjectsSection = <M>(
 ) => {
   const { locale } = options
   const t = uiText(locale)
+  const spans = bentoSpans(options.projects.map((project) => project.featured))
   return h.section
     .attr("id", options.id)
     .attr("aria-labelledby", `${options.id}-title`)
     .class("scroll-mt-20")
     .children(
       SectionHeading(h, { id: options.id, title: options.title, command: "ls -la" }),
-      BentoGrid(h).children(options.projects.map((project, index) => {
-        const wide = spanOf(index, project.featured) === "sm:col-span-4"
+      // Rows always fill the 6 columns (see bento.ts). Two equal columns on
+      // tablets, one on phones.
+      h.div.class("grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6").children(options.projects.map((
+        project,
+        index
+      ) => {
+        const span = spans[index] ?? 2
         return LinkTile(h, options.hrefOf(project), { flush: true })
           .attr("aria-label", `${project.title[locale]}: ${t.viewProject}`)
-          .class(`reveal flex flex-col ${spanOf(index, project.featured)}`)
+          .class(`reveal flex flex-col ${spanClass[span] ?? ""}`)
           .children(
             project.cover === null
               ? null
               : h.div
                 // Shared with the project page: the cover morphs into its hero.
                 .attr("style", `view-transition-name: cover-${project.slug}; view-transition-class: cover`)
-                .class(`relative overflow-hidden border-b border-border ${wide ? "aspect-[21/9]" : "aspect-video"}`)
+                .class(`relative overflow-hidden border-b border-border ${coverClass[span] ?? "aspect-video"}`)
                 .children(
                   MediaImage(h, { id: project.cover, sizes: options.media, alt: "" })
                     .class("size-full object-cover transition duration-500 ease-standard group-hover:scale-[1.04]")
@@ -69,7 +81,9 @@ export const ProjectsSection = <M>(
                 h.ul
                   .class("mt-auto flex flex-wrap gap-1.5 pt-1")
                   .children(
-                    project.technologies.slice(0, wide ? 5 : 3).map((tech) => h.li.children(Tag(h).children(tech)))
+                    project.technologies.slice(0, span >= 4 ? 5 : span === 3 ? 4 : 3).map((tech) =>
+                      h.li.children(Tag(h).children(tech))
+                    )
                   )
               )
           )
