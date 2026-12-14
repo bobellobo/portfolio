@@ -1,6 +1,7 @@
 import { newProject } from "#admin/draft"
 import { emptySiteContent, type SiteContent } from "#domain/Content"
 import type { MediaId } from "#domain/Media"
+import { homeCard, projectCard, socialCardHref } from "#domain/SocialCard"
 import { publishContent } from "#server/publishContent"
 import { describe, expect, it } from "@effect/vitest"
 import { Head } from "effect/ui"
@@ -34,7 +35,7 @@ const headOf = (page: ReadonlyArray<HtmlHead.Entry>) =>
       Head.titleTemplate((title) => `${title} · Ada`),
       HtmlHead.meta({ name: "description", content: "Site" }),
       ...siteTags(content, "fr", { en: "/en/projects/engine", fr: "/fr/projects/engine" }),
-      shareTags(socialImage(content, photo, "Ada", "summary"))
+      shareTags(socialImage(homeCard(content, "fr")))
     ],
     children: [{ path: "page", entries: page, children: [] }]
   })
@@ -53,7 +54,7 @@ describe("seo head", () => {
     ])
   })
 
-  it("shares the page's title and description, with the profile photo by default", () => {
+  it("shares the page's title and description, with the home card by default", () => {
     const meta = metaOf(headOf([Head.title("Engine")]))
     expect(meta).toMatchObject({
       "og:title": "Engine · Ada",
@@ -61,9 +62,9 @@ describe("seo head", () => {
       "og:url": "https://portfolio.bobellobo.com/fr/projects/engine",
       "og:locale": "fr_FR",
       "og:locale:alternate": "en_US",
-      "og:image": `https://portfolio.bobellobo.com/media/${photo}.webp`,
-      "og:image:width": "400",
-      "twitter:card": "summary"
+      "og:image": expect.stringMatching(/^https:\/\/portfolio\.bobellobo\.com\/social\/fr\/home\.jpg\?v=\w+$/),
+      "og:image:width": "1200",
+      "twitter:card": "summary_large_image"
     })
   })
 
@@ -71,15 +72,21 @@ describe("seo head", () => {
     const meta = metaOf(headOf([
       Head.title("Engine"),
       HtmlHead.meta({ name: "description", content: "A game engine" }),
-      ...socialImage(content, cover, "Engine", "summary_large_image")
+      ...socialImage(projectCard(content, content.projects[0]!, "fr"))
     ]))
     expect(meta).toMatchObject({
       "og:description": "A game engine",
-      "og:image": `https://portfolio.bobellobo.com/media/${cover}.webp`,
-      "og:image:width": "1600",
-      "og:image:height": "900",
+      "og:image": expect.stringContaining("/social/fr/projects/engine.jpg?v="),
+      "og:image:type": "image/jpeg",
+      "og:image:height": "630",
       "twitter:card": "summary_large_image"
     })
+  })
+
+  it("gives a card a new address when what it shows changes", () => {
+    const card = homeCard(content, "en")
+    expect(socialCardHref(card)).toBe(socialCardHref({ ...card }))
+    expect(socialCardHref(card)).not.toBe(socialCardHref({ ...card, subtitle: "Engineer" }))
   })
 
   it("drops the canonical URL and share tags from a page that isn't indexed", () => {

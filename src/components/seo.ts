@@ -1,7 +1,8 @@
 import type { PublishedContent } from "#domain/Content"
 import { defaultLocale, type Locale, locales } from "#domain/Locale"
-import { type MediaId, mediaUrl } from "#domain/Media"
+import { mediaUrl } from "#domain/Media"
 import { absoluteUrl, ogLocale } from "#domain/Site"
+import { type SocialCard, socialCardHref, socialCardSize } from "#domain/SocialCard"
 import { HtmlHead } from "effect/ui/html"
 
 // Search and social tags. `App` sets the site-wide ones (canonical URL,
@@ -12,28 +13,15 @@ import { HtmlHead } from "effect/ui/html"
 /** Keeps a page out of search results: status screens, a missing project. */
 export const noindex = HtmlHead.meta({ name: "robots", content: "noindex" })
 
-/**
- * A page's share image. `summary` suits a portrait (the profile photo),
- * `summary_large_image` a wide cover.
- */
-export const socialImage = (
-  content: PublishedContent,
-  id: MediaId,
-  alt: string,
-  card: "summary" | "summary_large_image"
-): ReadonlyArray<HtmlHead.Meta> => {
-  const size = content.media[id]
-  return [
-    HtmlHead.meta({ property: "og:image", content: absoluteUrl(mediaUrl(id)) }),
-    HtmlHead.meta({ property: "og:image:type", content: "image/webp" }),
-    ...(size === undefined ? [] : [
-      HtmlHead.meta({ property: "og:image:width", content: String(size.width) }),
-      HtmlHead.meta({ property: "og:image:height", content: String(size.height) })
-    ]),
-    HtmlHead.meta({ property: "og:image:alt", content: alt }),
-    HtmlHead.meta({ name: "twitter:card", content: card })
-  ]
-}
+/** A page's share image: its card, drawn by the server (see `domain/SocialCard.ts`). */
+export const socialImage = (card: SocialCard): ReadonlyArray<HtmlHead.Meta> => [
+  HtmlHead.meta({ property: "og:image", content: absoluteUrl(socialCardHref(card)) }),
+  HtmlHead.meta({ property: "og:image:type", content: "image/jpeg" }),
+  HtmlHead.meta({ property: "og:image:width", content: String(socialCardSize.width) }),
+  HtmlHead.meta({ property: "og:image:height", content: String(socialCardSize.height) }),
+  HtmlHead.meta({ property: "og:image:alt", content: card.title }),
+  HtmlHead.meta({ name: "twitter:card", content: "summary_large_image" })
+]
 
 /**
  * The site-wide tags of a public page whose path in each locale is `paths`:
@@ -89,9 +77,7 @@ export const shareTags = (fallbackImage: ReadonlyArray<HtmlHead.Meta>) =>
     const added = [
       ...(below.title === undefined ? [] : [HtmlHead.meta({ property: "og:title", content: below.title })]),
       ...(description === undefined ? [] : [HtmlHead.meta({ property: "og:description", content: description })]),
-      ...(hasImage ? [] : fallbackImage.length > 0
-        ? fallbackImage
-        : [HtmlHead.meta({ name: "twitter:card", content: "summary" })])
+      ...(hasImage ? [] : fallbackImage)
     ]
     const replaced = new Set(added.map(HtmlHead.identity))
     return { ...below, meta: [...below.meta.filter((meta) => !replaced.has(HtmlHead.identity(meta))), ...added] }

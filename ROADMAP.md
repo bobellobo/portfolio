@@ -45,7 +45,7 @@ projects bento, skills, Markdown sections; project and Markdown pages; Markdown 
 
 Scroll reveal and progress bar, hero entrance, typing prompt (hero on load, section prompts when
 scrolled into view), blinking cursor after the hero name, pointer spotlight, view transitions with
-cover/title morph, command palette (Ctrl/⌘ K, also the mobile menu), active section in nav, gallery
+cover/title morph, command palette (Ctrl/⌘ K), mobile menu, active section in nav, gallery
 lightbox, git graph experience, gap-free project bento (`bento.ts`), "open to new opportunities"
 badge (toggled in Profile → Availability).
 
@@ -95,7 +95,7 @@ Done (2026-12-14):
   with alternates) and `/robots.txt`. Absolute URLs use `siteOrigin` in `src/domain/Site.ts`; tags in
   `src/components/seo.ts`, routes in `src/server/SeoRoutes.ts`.
 - ✅ `sameAs` (JSON-LD): only links marked "Profile of mine" in the admin (`Link.profile`, default
-  off). **Existing content has none marked**: tick LinkedIn and GitHub, then publish.
+  off).
 - ✅ Only the current locale in page state: `GetContent` takes `{ locale }` and the content comes
   through `forLocale` (other locale's text emptied, same type); `/api/content?locale=`. Home HTML
   109 → 91 KB (state 44 → 26 KB; 23 → 17 KB gzipped). `App` keeps the current page until the next
@@ -108,25 +108,26 @@ Done (2026-12-14):
   (≈ 90 %): further cuts would need framework changes.
 - ✅ Docker image: `vite.host.config.ts` bundles the host, server entry and every JS dependency into
   `dist/host/main.js` (≈ 2.9 MB, part of `pnpm build`; `pnpm start` runs it). The image holds Node
-  (`node:24-alpine`), `dist/client`, `dist/host` and `sharp` (installed alone, for musl). Estimated
-  ≈ 470 → ≈ 190 MB. The bundle was tested outside Docker (all routes); **the image itself is not
-  tested yet** (no Docker on the dev machine).
+  (`node:24-alpine`), `dist/client`, `dist/host` and `sharp` (installed alone, for musl). It runs
+  in production.
 
 - ✅ Favicon: a `>_` prompt in the accent color on the raised surface. `pnpm favicons`
   (`scripts/favicons.ts`) writes `src/assets/favicon.svg`, `src/assets/apple-touch-icon.png`
   (fingerprinted by Vite) and `public/favicon.ico` (16 + 32 px, at the root).
 
+- ✅ Social cards: `og:image` is a 1200×630 JPEG per page and language (`/social/<locale>/….jpg`), drawn by
+  the server with `sharp` from the published content (`src/server/SocialCards.ts`).
+- ✅ `/` redirects (302) to the language in `Accept-Language`, English otherwise.
+- ✅ Browser Back and Forward: the page is at its saved scroll position before the view transition
+  captures it, so covers and titles morph to their real place (`PlaceScroll`, Navigation API).
+- ✅ Mobile menu: its own sheet (`MobileMenu.ts`), with a button to the palette.
+- ✅ Image upload checked in the live admin; LinkedIn and GitHub marked "Profile of mine"; CV PDFs uploaded.
+
 To do:
 
-- Check an image upload in the live admin (`sharp` on Alpine).
 - Database backups on the VPS (`sqlite3 .backup` cron); the whole state is `data/` (database,
   images and CV PDFs, both in `data/media`).
-- SEO follow-ups: submit the sitemap in Search Console after the deploy; generated social cards (1200×630, JPEG/PNG: some sites ignore WebP
-  `og:image`).
-- `/` redirect is a permanent 301 to `/en`: switch to 302 if adding Accept-Language detection.
-- Browser Back from a project page: the morph targets the pre-restore scroll position (in-page
-  "All projects" link is fine).
-- Mobile menu: the palette doubles as the menu; consider a dedicated sheet.
+- Submit the sitemap in Search Console.
 
 ## Notes for the next session
 
@@ -136,9 +137,6 @@ To do:
 - **Deploys:** push to `main`; CI publishes the image and cron on the VPS picks it up within about
   2 minutes (`deploy/update.sh`, see `deploy/README.md`). No SSH access from GitHub: the VPS firewall
   blocks it, on purpose.
-- **After the first deploy:** sign in at `/admin`, mark LinkedIn and GitHub as "Profile of mine",
-  publish once, then upload the CV PDFs (CV page → print → upload) so "Download CV" appears. Check
-  `/sitemap.xml`, `/robots.txt` and a link preview (Open Graph) on the live domain.
 
 - `pnpm install`, then `pnpm dev` (Node 24 is pinned through pnpm's runtime and Volta; a bare
   `node` on this machine may be v22, which lacks `node:sqlite` `backup`: use `pnpm start` /

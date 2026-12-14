@@ -1,5 +1,5 @@
 import type { SiteContent } from "#domain/Content"
-import { defaultLocale, type Locale, locales } from "#domain/Locale"
+import { defaultLocale, type Locale, locales, preferredLocale } from "#domain/Locale"
 import { absoluteUrl } from "#domain/Site"
 import { Effect, Layer, Option } from "effect"
 import { HttpRouter, HttpServerResponse } from "effect/http"
@@ -57,6 +57,26 @@ export const robotsTxt = [
   `Sitemap: ${absoluteUrl("/sitemap.xml")}`,
   ""
 ].join("\n")
+
+/**
+ * `/` goes to the home page in the visitor's language. Temporary, and never
+ * cached: the answer depends on who asks. (In the browser, `AppRoute`'s own
+ * redirect covers links to `/`.)
+ */
+export const RootRedirect = HttpRouter.add(
+  "GET",
+  "/",
+  (request) => {
+    const query = request.url.indexOf("?")
+    const search = query === -1 ? "" : request.url.slice(query)
+    return Effect.succeed(
+      HttpServerResponse.redirect(`/${preferredLocale(request.headers["accept-language"])}${search}`, {
+        status: 302,
+        headers: { "cache-control": "no-store", vary: "accept-language" }
+      })
+    )
+  }
+)
 
 /** `/sitemap.xml` (from the published release) and `/robots.txt`. */
 export const SeoRoutes = Layer.unwrap(Effect.gen(function*() {

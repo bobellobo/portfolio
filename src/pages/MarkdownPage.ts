@@ -1,10 +1,11 @@
 import { PlaceScroll } from "#components/browser"
 import { Container, Prompt } from "#components/primitives"
 import { Prose } from "#components/Prose"
-import { noindex } from "#components/seo"
+import { noindex, socialImage } from "#components/seo"
 import { LoadingScreen, NotFoundScreen, UnavailableScreen } from "#components/states"
 import { GetContent } from "#content/GetContent"
 import { Locale } from "#domain/Locale"
+import { pageCard } from "#domain/SocialCard"
 import { uiText } from "#domain/UiText"
 import { AppRoute } from "#routes"
 import { Schema } from "effect"
@@ -27,7 +28,7 @@ export const MarkdownPage = Html.component({
     const page = queries.content.value.pages.find((p) => p.slug === props.slug)
     return page === undefined
       ? [Head.title(uiText(props.locale).notFoundTitle), noindex]
-      : [Head.title(page.title[props.locale])]
+      : [Head.title(page.title[props.locale]), ...socialImage(pageCard(queries.content.value, page, props.locale))]
   },
   view: (h) => {
     const { locale, slug } = h.props

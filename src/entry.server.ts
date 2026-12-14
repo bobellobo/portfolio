@@ -13,7 +13,8 @@ import { ContentStore } from "./server/ContentStore.ts"
 import { DatabaseLive } from "./server/Database.ts"
 import { DocumentRoutes, DocumentStore } from "./server/DocumentStore.ts"
 import { MediaRoutes, MediaStore } from "./server/MediaStore.ts"
-import { SeoRoutes } from "./server/SeoRoutes.ts"
+import { RootRedirect, SeoRoutes } from "./server/SeoRoutes.ts"
+import { SocialCardRenderer, SocialCardRoutes } from "./server/SocialCards.ts"
 
 /**
  * Pages say their own status: a status screen (not found, unavailable)
@@ -25,19 +26,27 @@ const status = (_route: AppRoute, rendered: HtmlServer.Rendered<unknown>): numbe
   return match === null ? 200 : Number(match[1])
 }
 
-// The whole server: the JSON APIs, media files, sitemap and robots.txt, and
-// the server-rendered pages on one HttpRouter. In dev Vite runs it per request; `vite build` bundles it
+// The whole server: the JSON APIs, media files, sitemap and robots.txt, link
+// preview images, and the server-rendered pages on one HttpRouter. In dev Vite runs it per request; `vite build` bundles it
 // into `dist/server/index.js`, which `host/main.ts` serves in production.
 export default Layer.mergeAll(
   ContentApiLive,
   AdminApiLive,
   MediaRoutes,
   DocumentRoutes,
+  RootRedirect,
   SeoRoutes,
+  SocialCardRoutes,
   layerHttp(App, { routes: AppRoute, budget: "300 millis", document, status })
 ).pipe(
   Layer.provide(ContentSourceSql),
-  Layer.provide([ContentStore.layer, MediaStore.layer, DocumentStore.layer, AdminAuthServices]),
+  Layer.provide([
+    ContentStore.layer,
+    MediaStore.layer,
+    DocumentStore.layer,
+    SocialCardRenderer.layer,
+    AdminAuthServices
+  ]),
   Layer.provide(DatabaseLive),
   Layer.provide(NodeServices.layer)
 )

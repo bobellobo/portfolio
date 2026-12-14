@@ -116,12 +116,13 @@ Rendering rules:
 - **Browser effects** (`src/components/browser.ts`): Commands (`ToggleTheme`, `CopyText`,
   `ClickElement`) and Mounts (`SpotlightPointer`, `TrackSections`). Mounts and Commands never run
   on the server.
-- **Command palette** (`CommandPalette.ts`, Ctrl/⌘ K, also the mobile menu): items are built in
+- **Mobile menu** (`MobileMenu.ts`): a sheet below the `md` breakpoint; `SiteHeader` opens it, or the palette, never both.
+- **Command palette** (`CommandPalette.ts`, Ctrl/⌘ K): items are built in
   `App.paletteItems` from the content. Entries are `<a>`; Enter clicks the highlighted one so the
   Router handles navigation.
 - Dialogs use native `<dialog>` with `.modal(true)`, mounted only while open.
-- The Router scrolls _after_ a view transition, so pages mount with `PlaceScroll` (top, or the
-  `#hash` target) to be in place when the browser captures them; otherwise shared elements morph
+- The Router scrolls _after_ a view transition, so pages mount with `PlaceScroll` (the
+  position saved for that history entry, the `#hash` target, or the top) to be in place when the browser captures them; otherwise shared elements morph
   to off-screen positions and the page jumps afterwards.
 - Debug transitions in the browser by slowing them (inject `::view-transition-group(*){animation-duration:4s!important}`)
   and reading `document.getAnimations()`: screenshots are blocked while a transition runs.
@@ -143,6 +144,9 @@ experiences, projects, skill groups and pages collections. Visitor-facing text i
   new field with a default doesn't count as a change.
 - **Media**: `MediaStore` converts uploads to WebP (max 1920px), names them by content hash, stores
   them in `MEDIA_DIR` (default `data/media`), and serves them at `/media/<id>.webp`.
+- **Social cards**: `src/domain/SocialCard.ts` says what each page's `og:image` shows,
+  `src/server/SocialCards.ts` draws it. Text needs the TTF files in `src/server/fonts/` (inlined in the
+  bundle): the Docker image has no fonts, and `sharp` silently ignores woff/woff2.
 - **Legacy import**: `pnpm content:import ../resume/content --publish` (read-only on the old repo).
 
 ## Admin

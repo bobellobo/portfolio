@@ -8,6 +8,7 @@ import { LoadingScreen, NotFoundScreen, UnavailableScreen } from "#components/st
 import { GetContent } from "#content/GetContent"
 import { Locale } from "#domain/Locale"
 import { mediaUrl } from "#domain/Media"
+import { projectCard } from "#domain/SocialCard"
 import { uiText } from "#domain/UiText"
 import { AppRoute, homeSection } from "#routes"
 import { Schema } from "effect"
@@ -59,9 +60,7 @@ export const ProjectPage = Html.component({
       Head.title(project.title[props.locale]),
       HtmlHead.meta({ name: "description", content: project.summary[props.locale] }),
       HtmlHead.meta({ property: "og:type", content: "article" }),
-      ...(project.cover === null
-        ? []
-        : socialImage(queries.content.value, project.cover, project.title[props.locale], "summary_large_image"))
+      ...socialImage(projectCard(queries.content.value, project, props.locale))
     ]
   },
   view: (h, model) => {

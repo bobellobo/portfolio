@@ -8,6 +8,7 @@ import { NotFoundScreen } from "#components/states"
 import { GetContent } from "#content/GetContent"
 import type { PublishedContent } from "#domain/Content"
 import type { Locale } from "#domain/Locale"
+import { homeCard } from "#domain/SocialCard"
 import { uiText } from "#domain/UiText"
 import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
@@ -181,9 +182,7 @@ export const App = Html.component({
       ...(route._tag === "NotFound"
         ? [noindex]
         : siteTags(content, locale, { en: withLocale(route, "en"), fr: withLocale(route, "fr") })),
-      shareTags(
-        profile.photo === null ? [] : socialImage(content, profile.photo, profile.photoAlt[locale], "summary")
-      )
+      shareTags(socialImage(homeCard(content, locale)))
     ]
   },
   view: (h, { route }) => {
@@ -214,6 +213,12 @@ export const App = Html.component({
             homeHref: home,
             alternateHref: withLocale(route, locale === "en" ? "fr" : "en"),
             nav,
+            pages: (content?.pages ?? []).filter((page) => page.listed).map((page) => ({
+              id: page.id,
+              href: AppRoute.Page.href({ params: { locale, slug: page.slug } }),
+              label: page.title[locale]
+            })),
+            cvHref: content?.cv[locale] === true ? cvHref(locale) : null,
             trackSections: route._tag === "Home",
             palette: content === undefined ? [] : paletteItems(content, locale)
           }

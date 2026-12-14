@@ -1,6 +1,6 @@
 /**
  * The command palette (Ctrl/⌘ K): jump to a section, project or page, or run
- * an action. Also the mobile menu. Mounted only while open, so every opening
+ * an action. Mounted only while open, so every opening
  * starts fresh; the native modal <dialog> handles focus and Escape.
  */
 import type { Locale } from "#domain/Locale"

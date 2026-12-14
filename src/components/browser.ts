@@ -61,20 +61,45 @@ export const ScrollIntoView = Command.make(
 )
 
 /**
+ * Where each history entry was scrolled to, by its Navigation API key. The
+ * Router keeps positions too, but privately, and applies them after the view
+ * transition. Without the API, Back works with the Router's scroll alone.
+ */
+const scrollPositions = new Map<string, number>()
+const entryKey = () => ("navigation" in window ? window.navigation.currentEntry?.key : undefined)
+
+/**
  * Puts a freshly mounted page where it belongs before the view transition
- * captures it: at the `#hash` target if there is one, else (with `top`) at
- * the top. Instant, so the shared elements morph to their real place
- * instead of off screen while the Router scrolls afterwards.
+ * captures it: where the reader left it (back and forward), else at the
+ * `#hash` target if there is one, else (with `top`) at the top. Instant, so
+ * the shared elements morph to their real place instead of off screen while
+ * the Router scrolls afterwards. While mounted, it records the position.
  */
 export const PlaceScroll = Mount.make(
   "PlaceScroll",
   { args: { top: Schema.Boolean } },
   (_node: Element, { top }) =>
-    Effect.sync(() => {
-      const target = location.hash === "" ? null : document.getElementById(decodeURIComponent(location.hash.slice(1)))
-      if (target !== null) target.scrollIntoView({ behavior: "instant", block: "start" })
-      else if (top) window.scrollTo({ top: 0, behavior: "instant" })
-    }).pipe(Effect.andThen(Effect.never))
+    Effect.acquireRelease(
+      Effect.sync(() => {
+        const key = entryKey()
+        const saved = key === undefined ? undefined : scrollPositions.get(key)
+        const target = location.hash === "" ? null : document.getElementById(decodeURIComponent(location.hash.slice(1)))
+        if (saved !== undefined) window.scrollTo({ top: saved, behavior: "instant" })
+        else if (target !== null) target.scrollIntoView({ behavior: "instant", block: "start" })
+        else if (top) window.scrollTo({ top: 0, behavior: "instant" })
+
+        // This page stays on screen for a moment after a navigation has moved
+        // to the next entry: its scrolling must not count for that one.
+        const path = location.pathname
+        const record = () => {
+          const key = entryKey()
+          if (key !== undefined && location.pathname === path) scrollPositions.set(key, window.scrollY)
+        }
+        window.addEventListener("scroll", record, { passive: true })
+        return record
+      }),
+      (record) => Effect.sync(() => window.removeEventListener("scroll", record))
+    ).pipe(Effect.andThen(Effect.never))
 )
 
 /**

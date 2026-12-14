@@ -6,19 +6,20 @@ import { Html, HtmlSubscription } from "effect/ui/html"
 import { ToggleTheme, TrackSections } from "./browser.ts"
 import { CommandPalette, PaletteItem } from "./CommandPalette.ts"
 import { Icon } from "./Icon.ts"
+import { MenuLink, MobileMenu } from "./MobileMenu.ts"
 import { Container, Kbd } from "./primitives.ts"
 
 export const SiteHeaderMessage = UiSchema.TaggedEnum({
   ClickedThemeToggle: {},
   RequestedPalette: {},
   ClosedPalette: {},
+  RequestedMenu: {},
+  ClosedMenu: {},
   ScrolledToSection: { id: Schema.String }
 })
 
 const initials = (name: string) =>
   name.split(/\s+/).filter((part) => part !== "").map((part) => part[0]!.toUpperCase()).slice(0, 2).join("")
-
-const NavItem = Schema.Struct({ id: Schema.String, href: Schema.String, label: Schema.String })
 
 export const SiteHeader = Html.component({
   name: "SiteHeader",
@@ -28,19 +29,25 @@ export const SiteHeader = Html.component({
     homeHref: Schema.String,
     /** The current page in the other locale. */
     alternateHref: Schema.String,
-    nav: Schema.Array(NavItem),
+    nav: Schema.Array(MenuLink),
+    /** Listed Markdown pages, in the mobile menu. */
+    pages: Schema.Array(MenuLink),
+    cvHref: Schema.NullOr(Schema.String),
     /** True on the home page: the nav highlights the section in view. */
     trackSections: Schema.Boolean,
     palette: Schema.Array(PaletteItem)
   }),
-  model: Schema.Struct({ paletteOpen: Schema.Boolean, active: Schema.String }),
+  model: Schema.Struct({ paletteOpen: Schema.Boolean, menuOpen: Schema.Boolean, active: Schema.String }),
   message: SiteHeaderMessage
 }).make({
-  init: () => ({ paletteOpen: false, active: "" }),
+  init: () => ({ paletteOpen: false, menuOpen: false, active: "" }),
   update: {
     ClickedThemeToggle: ($) => $.run(ToggleTheme.make({}).pipe(Command.asNoop)),
-    RequestedPalette: ($) => $.evolve({ paletteOpen: (open) => !open }),
+    // One dialog at a time: the palette replaces the menu.
+    RequestedPalette: ($) => $.evolve({ paletteOpen: (open) => !open, menuOpen: () => false }),
     ClosedPalette: ($) => $.evolve({ paletteOpen: () => false }),
+    RequestedMenu: ($) => $.evolve({ menuOpen: () => true }),
+    ClosedMenu: ($) => $.evolve({ menuOpen: () => false }),
     ScrolledToSection: ($, { id }) => $.evolve({ active: () => id })
   },
   subscriptions: () => [
@@ -49,7 +56,7 @@ export const SiteHeader = Html.component({
     ])
   ],
   view: (h, model) => {
-    const { locale, name, homeHref, alternateHref, nav, trackSections, palette } = h.props
+    const { locale, name, homeHref, alternateHref, nav, pages, cvHref, trackSections, palette } = h.props
     const t = uiText(locale)
     const other: Locale = locale === "en" ? "fr" : "en"
     const navList = h.ul.class("flex items-center gap-1")
@@ -121,7 +128,8 @@ export const SiteHeader = Html.component({
             h.div
               .class("ml-auto flex items-center gap-1 md:ml-2")
               .children(
-                // Desktop: a search pill; mobile: a menu button. Both open the palette.
+                // The palette: a search pill on wide screens, an icon on tablets.
+                // Phones get the menu, which links to it.
                 h.button
                   .attr("type", "button")
                   .attr("aria-label", t.openPalette)
@@ -164,9 +172,18 @@ export const SiteHeader = Html.component({
                   .attr("aria-label", t.openPalette)
                   .attr("aria-haspopup", "dialog")
                   .class(
-                    "inline-flex size-9 items-center justify-center rounded-control text-muted transition hover:bg-raised hover:text-fg lg:hidden"
+                    "hidden size-9 items-center justify-center rounded-control text-muted transition hover:bg-raised hover:text-fg md:inline-flex lg:hidden"
                   )
                   .on("click", SiteHeaderMessage.RequestedPalette())
+                  .children(Icon(h, "search", "size-4")),
+                h.button
+                  .attr("type", "button")
+                  .attr("aria-label", t.openMenu)
+                  .attr("aria-haspopup", "dialog")
+                  .class(
+                    "inline-flex size-9 items-center justify-center rounded-control text-muted transition hover:bg-raised hover:text-fg md:hidden"
+                  )
+                  .on("click", SiteHeaderMessage.RequestedMenu())
                   .children(Icon(h, "menu", "size-4"))
               )
           ),
@@ -174,6 +191,23 @@ export const SiteHeader = Html.component({
           ? CommandPalette(h, {
             props: { locale, items: palette },
             onEmit: { RequestedClose: () => SiteHeaderMessage.ClosedPalette() }
+          })
+          : null,
+        model.menuOpen
+          ? MobileMenu(h, {
+            props: {
+              locale,
+              homeHref,
+              alternateHref,
+              sections: nav,
+              pages,
+              cvHref,
+              active: trackSections ? model.active : ""
+            },
+            onEmit: {
+              RequestedClose: () => SiteHeaderMessage.ClosedMenu(),
+              RequestedSearch: () => SiteHeaderMessage.RequestedPalette()
+            }
           })
           : null
       )
