@@ -36,7 +36,9 @@ structure, and API design. Treat it as the source of truth for Effect patterns.
 
 One Node process serves everything. In dev, Vite runs `src/entry.server.ts` per request
 (`HtmlServerVite` plugin). In production, `vite build` emits `dist/client` and `dist/server/index.js`,
-and `host/main.ts` serves the static files and passes everything else to the server entry.
+and `host/main.ts` serves the static files and passes everything else to the server entry. A second
+build (`vite.host.config.ts`) bundles the host, the server entry and every JS dependency into
+`dist/host/main.js`; only `sharp` (native) stays in `node_modules`, so the image ships no other package.
 
 Layout follows the effect/ui project-structure guide
 (`repos/effect/ai-docs/src/90_ui/02_composition/70_project-structure.ts`):
@@ -45,6 +47,8 @@ Layout follows the effect/ui project-structure guide
   formatting). Imports only `domain/` and packages. No I/O.
 - `src/content/`: the content slice: `ContentSource` (data gateway) and the `GetContent` query.
   Server provides `ContentSource` from SQLite, the browser from the HTTP API: same components both sides.
+  The browser side is a plain `fetch` + Schema decode (`layerFetch`): public code never imports
+  `ContentApi`/`AdminApi` (`effect/http-api` would add ≈ 50 KB); only the server and the admin chunk do.
 - `src/components/`: components and view functions that use no slice: design-system primitives,
   `SiteHeader`, `SiteFooter`, `RoleTicker`, status screens, and the home `sections/`.
 - `src/pages/`: one file per route, folders mirror the URL (`pages/projects/ProjectPage.ts`).
@@ -61,7 +65,10 @@ Arrows point one way: domain ← content ← components ← pages ← App/entrie
 
 Only `queries` run during server rendering; Commands and Subscriptions wait for the browser.
 Data a page needs in its first HTML must come from a component query. `GetContent` is provided once,
-on `App`; pages read it through their own `queries` entry (one shared cache entry).
+on `App`; pages read it through their own `queries` entry with `{ locale }` (one shared cache entry
+per locale). It holds only that locale's text (`forLocale`: the other locale is emptied), so a view
+must never read another locale's value. `App` declares `Router.prefetch` for every public route and
+waits (`awaitPrefetch`) before switching route, so the next page's content is cached when it mounts.
 
 Rendering rules:
 
@@ -169,19 +176,19 @@ SQLite via `@effect/sql-sqlite-node` (`node:sqlite`, Node 24+). Migrations live 
 
 Node 24 is pinned for pnpm with `devEngines.runtime` (and for Volta users in `volta`).
 
-| Command              | What it does                                                   |
-| -------------------- | -------------------------------------------------------------- |
-| `pnpm dev`           | Vite dev server with server rendering and the DevTools overlay |
-| `pnpm check`         | Type check with TypeScript 7 + Effect language service         |
-| `pnpm lint`          | oxlint (Effect preset) + dprint format check                   |
-| `pnpm lint:fix`      | Auto-fix lint issues and format                                |
-| `pnpm test:run`      | Run the Vitest suite once                                      |
-| `pnpm verify`        | check + lint + tests: run this before reporting work as done   |
-| `pnpm build`         | Type check, then build `dist/client` and `dist/server`         |
-| `pnpm start`         | Run the production host (`PORT`, `DATABASE_PATH`)              |
-| `pnpm preview`       | `build` then `start`                                           |
-| `pnpm admin:hash`    | Hash an admin password for `ADMIN_PASSWORD_HASH`               |
-| `pnpm vendor:update` | `git subtree pull` every vendored repo                         |
+| Command              | What it does                                                     |
+| -------------------- | ---------------------------------------------------------------- |
+| `pnpm dev`           | Vite dev server with server rendering and the DevTools overlay   |
+| `pnpm check`         | Type check with TypeScript 7 + Effect language service           |
+| `pnpm lint`          | oxlint (Effect preset) + dprint format check                     |
+| `pnpm lint:fix`      | Auto-fix lint issues and format                                  |
+| `pnpm test:run`      | Run the Vitest suite once                                        |
+| `pnpm verify`        | check + lint + tests: run this before reporting work as done     |
+| `pnpm build`         | Type check, then build `dist/client`, `dist/server`, `dist/host` |
+| `pnpm start`         | Run the bundled production host (`PORT`, `DATABASE_PATH`)        |
+| `pnpm preview`       | `build` then `start`                                             |
+| `pnpm admin:hash`    | Hash an admin password for `ADMIN_PASSWORD_HASH`                 |
+| `pnpm vendor:update` | `git subtree pull` every vendored repo                           |
 
 ## Rules
 

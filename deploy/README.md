@@ -30,9 +30,12 @@ The runtime image has no import tooling. Import locally, then copy the data fold
 first start:
 
 ```sh
-# on your machine
+# on your machine (dev server stopped)
 pnpm content:import ../resume/content --publish
-scp -r data/portfolio.db data/media <vps>:~/portfolio/data/
+# The database is in WAL mode: copy a consistent snapshot, not the bare .db file.
+sqlite3 data/portfolio.db ".backup portfolio.db"
+scp portfolio.db <vps>:~/portfolio/data/
+scp -r data/media <vps>:~/portfolio/data/
 # on the VPS
 sudo chown -R 1000:1000 ~/portfolio/data
 ```
@@ -63,5 +66,5 @@ TAG=<commit-sha> docker compose pull && TAG=<commit-sha> docker compose up -d
 
 ## Backups
 
-The whole site state is `~/portfolio/data/`: `portfolio.db` (+ `-wal`) and the `media/` folder. Back it up with
+The whole site state is `~/portfolio/data/`: `portfolio.db` (+ `-wal`) and the `media/` folder (images and CV PDFs). Back it up with
 `sqlite3 data/portfolio.db ".backup backup.db"`, or copy the folder while the container is stopped.
