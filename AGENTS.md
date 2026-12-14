@@ -57,7 +57,8 @@ Layout follows the effect/ui project-structure guide
   `#admin/AdminApp` statically) and browser-only (`Component.provide(..., { server: false })`).
   `AdminApp` owns the only copy of the draft; editors are view functions with an `onChange`.
 - `src/server/`: server-only code (SQLite, stores, migrations, API handlers, admin auth, `publishContent`).
-- `host/main.ts`: production HTTP host. `deploy/`: compose file, Caddy example, VPS guide.
+- `host/main.ts`: production HTTP host. `deploy/`: compose file, Caddy example,
+  `update.sh` (cron on the VPS deploys new images), VPS guide.
 
 Imports: inside a top-level folder, relative with `.ts`; across folders, the `#` alias without
 extension (`#domain/Content`, `#components/Icon`, `#routes`), declared in `package.json` `imports`.

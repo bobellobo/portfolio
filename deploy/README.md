@@ -40,29 +40,24 @@ scp -r data/media <vps>:~/portfolio/data/
 sudo chown -R 1000:1000 ~/portfolio/data
 ```
 
-## Turning on deploys
+## Automatic deploys
 
-Pushes to `main` always verify and push the image to GHCR. The deploy job is skipped until the
-repository variable `DEPLOY_ENABLED` is `true` (Settings → Secrets and variables → Actions →
-Variables, or `gh variable set DEPLOY_ENABLED --body true`). Set the secrets below first.
-
-## GitHub repository secrets
-
-| Secret        | Value                                                      |
-| ------------- | ---------------------------------------------------------- |
-| `VPS_HOST`    | VPS hostname or IP                                         |
-| `VPS_USER`    | SSH user that can run `docker compose` in `~/portfolio`    |
-| `VPS_SSH_KEY` | Private key of a deploy key whose public key is on the VPS |
-
-Every push to `main` then: verifies, builds `ghcr.io/<owner>/<repo>:<sha>`,
-and runs `docker compose pull && up -d` on the VPS with that tag.
-
-## Manual deploy / rollback
+Every push to `main` verifies, builds and pushes `ghcr.io/<owner>/<repo>` (`latest` and `<sha>`).
+The VPS polls for it: cron runs `update.sh`, which pulls the image and restarts the site only when
+it changed. GitHub has no access to the VPS, and SSH can stay closed to the internet.
 
 ```sh
-cd ~/portfolio
-TAG=<commit-sha> docker compose pull && TAG=<commit-sha> docker compose up -d
+# copy deploy/update.sh -> ~/portfolio/update.sh, then `crontab -e` and add:
+*/2 * * * * $HOME/portfolio/update.sh >> $HOME/portfolio/update.log 2>&1
 ```
+
+`update.log` gets a line per deploy or failure. To deploy without waiting: `~/portfolio/update.sh`.
+`update.sh` and `compose.yml` are copies: after changing them here, copy them to the VPS again.
+
+## Rollback
+
+Set `TAG=<commit-sha>` in `~/portfolio/.env` and run `~/portfolio/update.sh`. The site stays on that
+version until `TAG=latest` is restored. (A `TAG` given only on the command line is undone by cron.)
 
 ## Backups
 

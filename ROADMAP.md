@@ -21,7 +21,7 @@ Architecture and conventions: [AGENTS.md](AGENTS.md).
 ### ✅ 0. Foundations
 
 SSR + hydration (`HtmlServerVite`), typed API, SQLite with migrations, production host
-(`host/main.ts`), Dockerfile, compose + Caddy example, CI workflow (verify → GHCR image → SSH deploy),
+(`host/main.ts`), Dockerfile, compose + Caddy example, CI workflow (verify → GHCR image; the VPS polls for it),
 tooling (TS 7 + Effect LSP, oxlint, dprint, Vitest), Effect vendored in `repos/effect`.
 
 ### ✅ 1. Content model and data
@@ -118,8 +118,7 @@ Done (2026-12-14):
 
 To do:
 
-- First deploy (see "Notes for the next session"), then verify the image on the VPS: real size
-  (`docker image ls`), healthcheck, an image upload in the admin (`sharp` on Alpine).
+- Check an image upload in the live admin (`sharp` on Alpine).
 - Database backups on the VPS (`sqlite3 .backup` cron); the whole state is `data/` (database,
   images and CV PDFs, both in `data/media`).
 - SEO follow-ups: submit the sitemap in Search Console after the deploy; generated social cards (1200×630, JPEG/PNG: some sites ignore WebP
@@ -131,20 +130,12 @@ To do:
 
 ## Notes for the next session
 
-- **Where we are (2026-12-14):** phases 0–5 done; phase 6 performance and SEO work done (above,
-  not yet committed at the time of writing: check `git status`). Next: **the first deploy**, as soon as
-  the VPS is ready.
-- **First deploy:** follow `deploy/README.md`:
-  1. On the VPS: `~/portfolio` with `compose.yml`, `.env` (`GITHUB_REPOSITORY`,
-     `ADMIN_PASSWORD_HASH` from `pnpm admin:hash`, single-quoted) and `data/` owned by uid 1000.
-  2. Copy the content: the local database is in WAL mode, so copy a consistent file
-     (`sqlite3 data/portfolio.db ".backup portfolio.db"` with the dev server stopped, or include the
-     `-wal` file), plus `data/media/`.
-  3. Caddy: add the site from `deploy/Caddyfile.example` (keep `encode zstd gzip`: the Node host
-     doesn't compress); DNS for `portfolio.bobellobo.com`.
-  4. GitHub: secrets `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY`, then
-     `gh variable set DEPLOY_ENABLED --body true`. Until then pushes only verify and build the image.
-  5. `ghcr.io` login on the VPS if the package is private.
+- **Where we are (2026-12-14):** phases 0–5 done; phase 6 performance and SEO work done. **Live** at
+  https://portfolio.bobellobo.com, with content copied from the dev machine (dev and live databases
+  are now separate).
+- **Deploys:** push to `main`; CI publishes the image and cron on the VPS picks it up within about
+  2 minutes (`deploy/update.sh`, see `deploy/README.md`). No SSH access from GitHub: the VPS firewall
+  blocks it, on purpose.
 - **After the first deploy:** sign in at `/admin`, mark LinkedIn and GitHub as "Profile of mine",
   publish once, then upload the CV PDFs (CV page → print → upload) so "Download CV" appears. Check
   `/sitemap.xml`, `/robots.txt` and a link preview (Open Graph) on the live domain.
