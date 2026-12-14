@@ -18,7 +18,7 @@ SQLite lives in `./data` on the VPS. Your existing Caddy terminates HTTPS.
    echo <token> | docker login ghcr.io -u <github-user> --password-stdin
    ```
 3. Add the site to Caddy (see `Caddyfile.example`) and reload Caddy.
-4. Point `bobellobo.com` (A/AAAA) and `www` (CNAME) at the VPS.
+4. Point `portfolio.bobellobo.com` (A/AAAA) at the VPS.
 5. Set the admin password: on your machine run `pnpm admin:hash`, then paste the
    `ADMIN_PASSWORD_HASH='…'` line it prints into `~/portfolio/.env` (keep the single quotes)
    and `docker compose up -d`. The admin is at `/admin`; the session cookie is `Secure`, so

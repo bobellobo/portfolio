@@ -46,10 +46,10 @@ describe("seo head", () => {
   it("gives a canonical URL and every language alternate", () => {
     const head = headOf([Head.title("Engine")])
     expect(head.links.map((link) => [link.attributes.rel, link.attributes.hreflang, link.attributes.href])).toEqual([
-      ["canonical", undefined, "https://bobellobo.com/fr/projects/engine"],
-      ["alternate", "en", "https://bobellobo.com/en/projects/engine"],
-      ["alternate", "fr", "https://bobellobo.com/fr/projects/engine"],
-      ["alternate", "x-default", "https://bobellobo.com/en/projects/engine"]
+      ["canonical", undefined, "https://portfolio.bobellobo.com/fr/projects/engine"],
+      ["alternate", "en", "https://portfolio.bobellobo.com/en/projects/engine"],
+      ["alternate", "fr", "https://portfolio.bobellobo.com/fr/projects/engine"],
+      ["alternate", "x-default", "https://portfolio.bobellobo.com/en/projects/engine"]
     ])
   })
 
@@ -58,10 +58,10 @@ describe("seo head", () => {
     expect(meta).toMatchObject({
       "og:title": "Engine · Ada",
       "og:description": "Site",
-      "og:url": "https://bobellobo.com/fr/projects/engine",
+      "og:url": "https://portfolio.bobellobo.com/fr/projects/engine",
       "og:locale": "fr_FR",
       "og:locale:alternate": "en_US",
-      "og:image": `https://bobellobo.com/media/${photo}.webp`,
+      "og:image": `https://portfolio.bobellobo.com/media/${photo}.webp`,
       "og:image:width": "400",
       "twitter:card": "summary"
     })
@@ -75,7 +75,7 @@ describe("seo head", () => {
     ]))
     expect(meta).toMatchObject({
       "og:description": "A game engine",
-      "og:image": `https://bobellobo.com/media/${cover}.webp`,
+      "og:image": `https://portfolio.bobellobo.com/media/${cover}.webp`,
       "og:image:width": "1600",
       "og:image:height": "900",
       "twitter:card": "summary_large_image"
@@ -92,7 +92,7 @@ describe("seo head", () => {
     expect(personJsonLd(content, "en", "/en").value).toMatchObject({
       "@type": "Person",
       name: "Ada",
-      url: "https://bobellobo.com/en",
+      url: "https://portfolio.bobellobo.com/en",
       sameAs: ["https://github.com/ada"]
     })
   })

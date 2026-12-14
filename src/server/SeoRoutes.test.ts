@@ -13,19 +13,21 @@ describe("sitemap", () => {
   it("lists every public page in both languages with its alternates", () => {
     const xml = sitemapXml(content, "2026-12-14T10:00:00.000Z")
     expect(xml.match(/<loc>[^<]+<\/loc>/g)).toEqual([
-      "<loc>https://bobellobo.com/en</loc>",
-      "<loc>https://bobellobo.com/fr</loc>",
-      "<loc>https://bobellobo.com/en/projects/engine</loc>",
-      "<loc>https://bobellobo.com/fr/projects/engine</loc>",
-      "<loc>https://bobellobo.com/en/about</loc>",
-      "<loc>https://bobellobo.com/fr/about</loc>"
+      "<loc>https://portfolio.bobellobo.com/en</loc>",
+      "<loc>https://portfolio.bobellobo.com/fr</loc>",
+      "<loc>https://portfolio.bobellobo.com/en/projects/engine</loc>",
+      "<loc>https://portfolio.bobellobo.com/fr/projects/engine</loc>",
+      "<loc>https://portfolio.bobellobo.com/en/about</loc>",
+      "<loc>https://portfolio.bobellobo.com/fr/about</loc>"
     ])
-    expect(xml).toContain(`<xhtml:link rel="alternate" hreflang="x-default" href="https://bobellobo.com/en"/>`)
+    expect(xml).toContain(
+      `<xhtml:link rel="alternate" hreflang="x-default" href="https://portfolio.bobellobo.com/en"/>`
+    )
     expect(xml).toContain("<lastmod>2026-12-14T10:00:00.000Z</lastmod>")
   })
 
   it("points crawlers at the sitemap and away from the admin", () => {
     expect(robotsTxt).toContain("Disallow: /admin")
-    expect(robotsTxt).toContain("Sitemap: https://bobellobo.com/sitemap.xml")
+    expect(robotsTxt).toContain("Sitemap: https://portfolio.bobellobo.com/sitemap.xml")
   })
 })

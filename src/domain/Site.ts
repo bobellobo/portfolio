@@ -5,9 +5,9 @@ import type { Locale } from "./Locale.ts"
  * Open Graph tags and the sitemap need absolute URLs; they point here in
  * every environment, so a dev or preview page never claims to be canonical.
  */
-export const siteOrigin = "https://bobellobo.com"
+export const siteOrigin = "https://portfolio.bobellobo.com"
 
-/** `/en/projects/x` → `https://bobellobo.com/en/projects/x`. */
+/** `/en/projects/x` → `https://portfolio.bobellobo.com/en/projects/x`. */
 export const absoluteUrl = (path: string): string => `${siteOrigin}${path}`
 
 /** Open Graph locale names (`og:locale`). */

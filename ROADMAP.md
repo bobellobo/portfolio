@@ -1,7 +1,7 @@
 # Roadmap
 
 Rewrite of the Vue 3 portfolio (`../resume`, live at bobellobo.github.io/resume) onto Effect v4 and
-`effect/ui`: server-rendered, content edited from an admin, self-hosted on a VPS at bobellobo.com.
+`effect/ui`: server-rendered, content edited from an admin, self-hosted on a VPS at portfolio.bobellobo.com.
 Architecture and conventions: [AGENTS.md](AGENTS.md).
 
 ## Decisions
@@ -11,7 +11,7 @@ Architecture and conventions: [AGENTS.md](AGENTS.md).
 - Content in SQLite, edited from an admin dashboard, **draft → publish** (immutable releases).
 - Admin login: **single password**, secure session cookie.
 - Locale in the URL: `/en/...`, `/fr/...`.
-- Hosting: the VPS (Docker + existing Caddy), domain **bobellobo.com**. No GitHub Pages.
+- Hosting: the VPS (Docker + existing Caddy), domain **portfolio.bobellobo.com**. No GitHub Pages.
 - Icons: bundled Lucide SVG, no brand icons.
 - No "available as a template" notice.
 - Experience section: **git graph + journey** layout.
@@ -141,7 +141,7 @@ To do:
      (`sqlite3 data/portfolio.db ".backup portfolio.db"` with the dev server stopped, or include the
      `-wal` file), plus `data/media/`.
   3. Caddy: add the site from `deploy/Caddyfile.example` (keep `encode zstd gzip`: the Node host
-     doesn't compress); DNS for `bobellobo.com` and `www`.
+     doesn't compress); DNS for `portfolio.bobellobo.com`.
   4. GitHub: secrets `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY`, then
      `gh variable set DEPLOY_ENABLED --body true`. Until then pushes only verify and build the image.
   5. `ghcr.io` login on the VPS if the package is private.

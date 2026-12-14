@@ -1,6 +1,6 @@
 # AGENTS
 
-Personal portfolio (bobellobo.com), rewritten from Vue 3 to [Effect](https://effect.website) v4 and `effect/ui`.
+Personal portfolio (portfolio.bobellobo.com), rewritten from Vue 3 to [Effect](https://effect.website) v4 and `effect/ui`.
 Server-rendered and hydrated, content in SQLite edited from an admin dashboard, self-hosted on a VPS
 (Docker behind Caddy). Bilingual: every public URL starts with its locale (`/en`, `/fr`).
 
