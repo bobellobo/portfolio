@@ -14,7 +14,7 @@ import { Icon } from "#components/Icon"
 import { SiteFooter } from "#components/SiteFooter"
 import { ContentSource } from "#content/ContentSource"
 import { GetContent } from "#content/GetContent"
-import { ContentUnavailable } from "#domain/ContentApi"
+import { ContentUnavailable } from "#domain/Content"
 import type { Locale } from "#domain/Locale"
 import { AppRoute, previewOf, PreviewRoute, withLocale } from "#routes"
 import { Effect, Layer, Queue, Schema, Stream } from "effect"
@@ -61,7 +61,8 @@ const PreviewContentSource = Layer.effect(
   Effect.gen(function*() {
     const client = yield* AdminClient
     return ContentSource.of({
-      published: client.admin.preview().pipe(Effect.mapError(() => new ContentUnavailable()))
+      // The draft with both locales: the preview is small and switches language often.
+      published: () => client.admin.preview().pipe(Effect.mapError(() => new ContentUnavailable()))
     })
   })
 ).pipe(Layer.provide(AdminClient.layer))
@@ -71,7 +72,7 @@ export const PreviewPane = Html.component({
   props: Schema.Struct({ route: PreviewRoute }),
   model: Schema.Struct({}),
   message: PreviewPaneMessage,
-  queries: { content: { query: GetContent, args: () => ({}) } }
+  queries: { content: { query: GetContent, args: ({ props }) => ({ locale: props.route.params.locale }) } }
 }).make({
   init: () => ({}),
   update: {

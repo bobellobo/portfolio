@@ -1,6 +1,6 @@
 import { ContentSource } from "#content/ContentSource"
-import type { MediaSize, PublishedContent } from "#domain/Content"
-import { ContentUnavailable } from "#domain/ContentApi"
+import { ContentUnavailable, forLocale, type MediaSize, type PublishedContent } from "#domain/Content"
+import { type Locale, locales } from "#domain/Locale"
 import { Effect, Layer, Option, Ref } from "effect"
 import { ContentStore } from "./ContentStore.ts"
 import { MediaStore } from "./MediaStore.ts"
@@ -8,18 +8,18 @@ import { publishContent } from "./publishContent.ts"
 
 /**
  * Server-side content: the latest release, prepared for the public site once
- * per release and kept in memory.
+ * per release, one copy per locale, and kept in memory.
  */
 export const ContentSourceSql = Layer.effect(
   ContentSource,
   Effect.gen(function*() {
     const store = yield* ContentStore
     const mediaStore = yield* MediaStore
-    const prepared = yield* Ref.make<{ readonly id: number; readonly content: PublishedContent } | undefined>(
-      undefined
-    )
+    const prepared = yield* Ref.make<
+      { readonly id: number; readonly content: Record<Locale, PublishedContent> } | undefined
+    >(undefined)
 
-    const published = Effect.gen(function*() {
+    const prepare = Effect.gen(function*() {
       const release = yield* store.published
       if (Option.isNone(release)) return yield* new ContentUnavailable()
       const { info, content } = release.value
@@ -28,7 +28,11 @@ export const ContentSourceSql = Layer.effect(
       const sizes = new Map<string, MediaSize>(
         (yield* mediaStore.list).map((media) => [media.id, { width: media.width, height: media.height }])
       )
-      const result = publishContent(content, sizes)
+      const full = publishContent(content, sizes)
+      const result = Object.fromEntries(locales.map((locale) => [locale, forLocale(full, locale)])) as Record<
+        Locale,
+        PublishedContent
+      >
       yield* Ref.set(prepared, { id: info.id, content: result })
       return result
     }).pipe(Effect.catchTags({
@@ -36,6 +40,6 @@ export const ContentSourceSql = Layer.effect(
       MediaError: () => Effect.fail(new ContentUnavailable())
     }))
 
-    return ContentSource.of({ published })
+    return ContentSource.of({ published: (locale) => Effect.map(prepare, (content) => content[locale]) })
   })
 )

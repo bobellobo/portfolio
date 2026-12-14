@@ -5,6 +5,7 @@ import { Hero } from "#components/sections/Hero"
 import { MarkdownSection } from "#components/sections/MarkdownSection"
 import { ProjectsSection } from "#components/sections/ProjectsSection"
 import { SkillsSection } from "#components/sections/SkillsSection"
+import { personJsonLd } from "#components/seo"
 import { LoadingScreen, UnavailableScreen } from "#components/states"
 import { GetContent } from "#content/GetContent"
 import { Locale } from "#domain/Locale"
@@ -20,13 +21,16 @@ export const HomePage = Html.component({
   props: Schema.Struct({ locale: Locale }),
   model: Schema.Struct({}),
   message: Schema.Never,
-  queries: { content: { query: GetContent, args: () => ({}) } }
+  queries: { content: { query: GetContent, args: ({ props }) => ({ locale: props.locale }) } }
 }).make({
   init: () => ({}),
   update: ($) => $.model,
   head: ({ queries, props }) =>
     AsyncResult.isSuccess(queries.content)
-      ? [Head.title(queries.content.value.profile.headline[props.locale])]
+      ? [
+        Head.title(queries.content.value.profile.headline[props.locale]),
+        personJsonLd(queries.content.value, props.locale, AppRoute.Home.href({ params: { locale: props.locale } }))
+      ]
       : [],
   view: (h) => {
     const { locale } = h.props

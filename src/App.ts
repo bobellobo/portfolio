@@ -1,6 +1,7 @@
 import { SpotlightPointer } from "#components/browser"
 import type { PaletteItem } from "#components/CommandPalette"
 import { cvHref } from "#components/sections/Hero"
+import { noindex, shareTags, siteTags, socialImage } from "#components/seo"
 import { SiteFooter } from "#components/SiteFooter"
 import { SiteHeader } from "#components/SiteHeader"
 import { NotFoundScreen } from "#components/states"
@@ -10,7 +11,7 @@ import type { Locale } from "#domain/Locale"
 import { uiText } from "#domain/UiText"
 import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
-import { Component, Head, Router, UiSchema } from "effect/ui"
+import { Command, Component, Head, Router, UiSchema } from "effect/ui"
 import { Html, HtmlHead } from "effect/ui/html"
 import { HomePage } from "./pages/HomePage.ts"
 import { MarkdownPage } from "./pages/MarkdownPage.ts"
@@ -25,7 +26,9 @@ const AdminApp = Component.lazy(
 )
 
 export const AppMessage = UiSchema.TaggedEnum({
-  ChangedRoute: { route: AppRoute }
+  ChangedRoute: { route: AppRoute },
+  /** The content `route`'s pages need is loaded (or took over a second). */
+  LoadedRoute: { route: AppRoute }
 })
 
 /**
@@ -114,20 +117,52 @@ const AdminPlaceholder = <M>(h: Html.H<M>) =>
 export const App = Html.component({
   name: "App",
   props: Schema.Struct({ route: AppRoute }),
-  model: Schema.Struct({ route: AppRoute }),
+  /** `next`: the route navigated to, shown once its content is loaded. */
+  model: Schema.Struct({ route: AppRoute, next: Schema.NullOr(AppRoute) }),
   message: AppMessage,
   // The admin reads the draft, not the published content.
-  queries: { content: { query: GetContent, args: ({ model }) => (isAdminRoute(model.route) ? undefined : {}) } }
+  queries: {
+    content: {
+      query: GetContent,
+      args: ({ model }) => (isAdminRoute(model.route) ? undefined : { locale: localeOf(model.route) })
+    }
+  }
 }).make({
-  init: ($) => ({ route: $.props.route }),
+  init: ($) => ({ route: $.props.route, next: null }),
   update: {
-    ChangedRoute: ($, { route }) => {
+    // The current page stays until the next one's content is in the cache:
+    // content is per locale, so a language switch would otherwise flash a
+    // loading screen. Pages already cached switch at once.
+    ChangedRoute: ($, { route }) =>
+      $.evolve({ next: () => route }).run(
+        Router.awaitPrefetch(AppRoute, route, { timeout: "1 second" }).pipe(
+          Command.map(() => AppMessage.LoadedRoute({ route }))
+        )
+      ),
+    LoadedRoute: ($, { route }) => {
+      // A later navigation replaced this one.
+      if ($.model.next === null || AppRoute.print($.model.next) !== AppRoute.print(route)) return $.model
       const types = transitionOf($.model.route, route)
-      return types === undefined ? $.set({ route }) : $.set({ route }).viewTransition(types)
+      const next = $.set({ route, next: null })
+      return types === undefined ? next : next.viewTransition(types)
     }
   },
   subscriptions: ({ model }) => [
-    Router.subscription(AppRoute, model.route, (route) => AppMessage.ChangedRoute({ route }))
+    Router.subscription(AppRoute, model.next ?? model.route, (route) => AppMessage.ChangedRoute({ route })),
+    model.next !== null && Router.unsettled,
+    // Fetches a page's content on link hover, focus or touch, and on navigation.
+    Router.prefetch(AppRoute, {
+      Home: ({ params }) => [Router.page(HomePage, { locale: params.locale })],
+      Project: ({ params }) => [Router.page(ProjectPage, { locale: params.locale, slug: params.slug })],
+      Page: ({ params }) => [Router.page(MarkdownPage, { locale: params.locale, slug: params.slug })],
+      Admin: () => [],
+      AdminArea: () => [],
+      AdminItem: () => [],
+      PreviewHome: () => [],
+      PreviewProject: () => [],
+      PreviewPage: () => [],
+      NotFound: () => []
+    })
   ],
   head: ({ model, queries }) => {
     if (isAdminRoute(model.route)) {
@@ -135,12 +170,20 @@ export const App = Html.component({
     }
     const locale = localeOf(model.route)
     if (!AsyncResult.isSuccess(queries.content)) return [HtmlHead.lang(locale)]
-    const { profile, settings } = queries.content.value
+    const content = queries.content.value
+    const { profile, settings } = content
+    const route = model.route
     return [
       HtmlHead.lang(locale),
       Head.titleTemplate((title) => title === profile.name ? title : `${title} · ${profile.name}`),
       Head.title(profile.name),
-      HtmlHead.meta({ name: "description", content: settings.description[locale] })
+      HtmlHead.meta({ name: "description", content: settings.description[locale] }),
+      ...(route._tag === "NotFound"
+        ? [noindex]
+        : siteTags(content, locale, { en: withLocale(route, "en"), fr: withLocale(route, "fr") })),
+      shareTags(
+        profile.photo === null ? [] : socialImage(content, profile.photo, profile.photoAlt[locale], "summary")
+      )
     ]
   },
   view: (h, { route }) => {

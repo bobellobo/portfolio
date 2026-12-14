@@ -15,9 +15,9 @@
  * documents in `PublishedContent` (served to the public site, so the
  * Markdown parser never ships to the browser).
  */
-import { Effect, Schema } from "effect"
+import { Effect, Predicate, Schema } from "effect"
 import { Markdown as MarkdownDocument } from "effect/ui/html"
-import { Localized } from "./Locale.ts"
+import { type Locale, locales, Localized } from "./Locale.ts"
 import { DocumentId, MediaId } from "./Media.ts"
 
 // ---------------------------------------------------------------------------
@@ -128,7 +128,13 @@ const contentModel = <M extends Schema.Top>(markdown: M, rules: Rules = checked)
   const Link = Schema.Struct({
     label: Text,
     href: Href,
-    icon: Schema.NullOr(IconName)
+    icon: Schema.NullOr(IconName),
+    /**
+     * A profile of yours on another site (LinkedIn, GitHub): search engines
+     * get it as the same person (`sameAs`). Only read on the profile's links.
+     * Links stored before this flag existed load with it off.
+     */
+    profile: Schema.Boolean.pipe(Schema.withDecodingDefaultKey(Effect.succeed(false)))
   })
 
   const SpokenLanguage = Schema.Struct({
@@ -357,6 +363,48 @@ export const PublishedContent = Schema.Struct({
   cv: Localized(Schema.Boolean)
 })
 export type PublishedContent = typeof PublishedContent.Type
+
+/**
+ * Nothing has been published yet, or the published content can't be read.
+ * Here, not in `ContentApi.ts`: the browser bundle reads it without pulling
+ * in the HttpApi definitions.
+ */
+export class ContentUnavailable extends Schema.TaggedError<ContentUnavailable>()("ContentUnavailable", {}) {}
+
+/** An emptied value of the same shape: no text, no items, a Markdown document with no blocks. */
+const emptied = (value: unknown): unknown => {
+  if (Predicate.isString(value)) return ""
+  if (Array.isArray(value)) return []
+  if (Predicate.isObject(value) && "blocks" in value) return { ...value, blocks: [] }
+  return value
+}
+
+const isLocalized = (value: object): value is Record<Locale, unknown> => {
+  const keys = Object.keys(value)
+  return keys.length === locales.length && locales.every((locale) => keys.includes(locale))
+}
+
+/** Only plain objects are walked: decoded values such as `Option` keep their class. */
+const isPlainObject = (value: unknown): value is Record<string, unknown> =>
+  Predicate.isObject(value) && Object.getPrototypeOf(value) === Object.prototype
+
+const keepLocale = (value: unknown, locale: Locale): unknown => {
+  if (Array.isArray(value)) return value.map((item) => keepLocale(item, locale))
+  if (!isPlainObject(value)) return value
+  if (isLocalized(value)) {
+    return Object.fromEntries(locales.map((l) => [l, l === locale ? value[l] : emptied(value[l])]))
+  }
+  return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, keepLocale(item, locale)]))
+}
+
+/**
+ * The content with only `locale`'s text: every other locale's value is
+ * emptied (text, lists, Markdown); flags such as `cv` are kept. A page only
+ * reads its own locale, so this is what a page and its state carry: about
+ * half the size. Same type, so every component reads it as before.
+ */
+export const forLocale = (content: PublishedContent, locale: Locale): PublishedContent =>
+  keepLocale(content, locale) as PublishedContent
 
 export declare namespace Published {
   export type Markdown = typeof published.Markdown.Type
