@@ -112,14 +112,17 @@ Done (2026-12-14):
   ≈ 470 → ≈ 190 MB. The bundle was tested outside Docker (all routes); **the image itself is not
   tested yet** (no Docker on the dev machine).
 
+- ✅ Favicon: a `>_` prompt in the accent color on the raised surface. `pnpm favicons`
+  (`scripts/favicons.ts`) writes `src/assets/favicon.svg`, `src/assets/apple-touch-icon.png`
+  (fingerprinted by Vite) and `public/favicon.ico` (16 + 32 px, at the root).
+
 To do:
 
 - First deploy (see "Notes for the next session"), then verify the image on the VPS: real size
   (`docker image ls`), healthcheck, an image upload in the admin (`sharp` on Alpine).
 - Database backups on the VPS (`sqlite3 .backup` cron); the whole state is `data/` (database,
   images and CV PDFs, both in `data/media`).
-- SEO follow-ups: submit the sitemap in Search Console after the deploy; a real favicon
-  (`index.html` has `data:,`); generated social cards (1200×630, JPEG/PNG: some sites ignore WebP
+- SEO follow-ups: submit the sitemap in Search Console after the deploy; generated social cards (1200×630, JPEG/PNG: some sites ignore WebP
   `og:image`).
 - `/` redirect is a permanent 301 to `/en`: switch to 302 if adding Accept-Language detection.
 - Browser Back from a project page: the morph targets the pre-restore scroll position (in-page

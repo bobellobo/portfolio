@@ -97,6 +97,8 @@ Rendering rules:
   parser never ships to the browser. Internal links (`/path`) are printed under the current locale.
 - **Workbench**: `src/components/DesignSystem.ts` shows every token and primitive; open
   `/__workbench/DesignSystem/dark` (or `/light`) during `pnpm dev`. Add `*.cases.ts` for new components.
+- **Favicon**: drawn in `scripts/favicons.ts` (theme colors in hex); `pnpm favicons` regenerates
+  `src/assets/favicon.svg`, `src/assets/apple-touch-icon.png` and `public/favicon.ico`.
 - Tailwind scans only `src/` and `index.html` (`src/styles.css`); never let it scan `repos/`.
 
 ## Motion and interactions

@@ -25,6 +25,7 @@
     "verify": "pnpm check && pnpm lint && pnpm test:run",
     "content:import": "node scripts/import-legacy.ts",
     "admin:hash": "node scripts/admin-hash.ts",
+    "favicons": "node scripts/favicons.ts",
     "vendor:update": "node scripts/vendor.mjs update",
     "vendor:list": "node scripts/vendor.mjs list"
   },
