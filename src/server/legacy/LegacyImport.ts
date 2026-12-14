@@ -220,12 +220,23 @@ export const fromLegacy = (legacy: Legacy, media: ReadonlyMap<string, MediaId>) 
       {
         label: both((l) => t[l].universityLabel),
         href: ensc.website,
-        icon: "graduation-cap"
+        icon: "graduation-cap",
+        profile: false
       },
-      { label: both((l) => t[l].overview.emailLabel), href: `mailto:${p.contact.email}`, icon: "mail" },
-      { label: both((l) => t[l].overview.phoneLabel), href: `tel:${p.contact.phone}`, icon: "phone" },
-      { label: both((l) => t[l].overview.linkedinLabel), href: p.contact.linkedin, icon: "briefcase-business" },
-      { label: both((l) => t[l].overview.githubLabel), href: p.contact.github, icon: "git-pull-request-draft" }
+      { label: both((l) => t[l].overview.emailLabel), href: `mailto:${p.contact.email}`, icon: "mail", profile: false },
+      { label: both((l) => t[l].overview.phoneLabel), href: `tel:${p.contact.phone}`, icon: "phone", profile: false },
+      {
+        label: both((l) => t[l].overview.linkedinLabel),
+        href: p.contact.linkedin,
+        icon: "briefcase-business",
+        profile: true
+      },
+      {
+        label: both((l) => t[l].overview.githubLabel),
+        href: p.contact.github,
+        icon: "git-pull-request-draft",
+        profile: true
+      }
     ]
 
     const experiences: Array<Experience> = []
@@ -279,7 +290,7 @@ export const fromLegacy = (legacy: Legacy, media: ReadonlyMap<string, MediaId>) 
         tags: legacyProject.keywords.map((s) => s.trim()).filter((s) => s !== ""),
         links: legacyProject.links
           .filter((link) => link.url.trim() !== "" && link.url.trim() !== "#")
-          .map((link) => ({ label: link.label, href: link.url.trim(), icon: null })),
+          .map((link) => ({ label: link.label, href: link.url.trim(), icon: null, profile: false })),
         featured: false
       })
     }

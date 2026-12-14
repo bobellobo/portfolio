@@ -1,5 +1,4 @@
 import { Effect, Layer } from "effect"
-import { FetchHttpClient } from "effect/http"
 import { Router } from "effect/ui"
 import { BrowserRouter, HtmlHydrate } from "effect/ui/html"
 import { App } from "./App.ts"
@@ -17,7 +16,7 @@ const Main = Layer.suspend(() =>
 ).pipe(
   Layer.provide([
     BrowserRouter.layer({ routes: AppRoute }),
-    ContentSource.layerHttp.pipe(Layer.provide(FetchHttpClient.layer))
+    ContentSource.layerFetch
   ])
 )
 

@@ -55,21 +55,21 @@ describe("ContentStore", () => {
     Effect.gen(function*() {
       const store = yield* ContentStore
       const source = yield* ContentSource
-      assert.strictEqual((yield* Effect.flip(source.published))._tag, "ContentUnavailable")
+      assert.strictEqual((yield* Effect.flip(source.published("en")))._tag, "ContentUnavailable")
 
       yield* store.saveDraft(0, named("A"))
       const release = yield* store.publish("first")
       assert.strictEqual(release.note, "first")
       assert.isFalse((yield* store.draft).info.hasUnpublishedChanges)
-      assert.strictEqual((yield* source.published).profile.name, "A")
+      assert.strictEqual((yield* source.published("en")).profile.name, "A")
 
       // Editing the draft doesn't change what is published.
       yield* store.saveDraft(1, named("B"))
       assert.isTrue((yield* store.draft).info.hasUnpublishedChanges)
-      assert.strictEqual((yield* source.published).profile.name, "A")
+      assert.strictEqual((yield* source.published("en")).profile.name, "A")
 
       yield* store.publish(null)
-      assert.strictEqual((yield* source.published).profile.name, "B")
+      assert.strictEqual((yield* source.published("en")).profile.name, "B")
       assert.deepStrictEqual((yield* store.releases).map((r) => r.id), [2, 1])
     }).pipe(Effect.provide(TestSource)))
 

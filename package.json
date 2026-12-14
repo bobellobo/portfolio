@@ -13,8 +13,8 @@
   "scripts": {
     "prepare": "effect-tsgo patch --oxlint",
     "dev": "vite",
-    "build": "pnpm check && vite build",
-    "start": "node --conditions=production --env-file-if-exists=.env host/main.ts",
+    "build": "pnpm check && vite build && vite build --config vite.host.config.ts",
+    "start": "node --env-file-if-exists=.env dist/host/main.js",
     "preview": "pnpm build && pnpm start",
     "check": "tsc --noEmit",
     "lint": "oxlint --disable-nested-config && dprint check",

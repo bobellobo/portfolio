@@ -87,29 +87,68 @@ the server.
 
 ### ⬜ 6. Polish, SEO, operations
 
-- SEO: per-page meta and Open Graph / social preview images, `hreflang` alternates, sitemap.xml,
-  robots.txt, canonical URLs.
-- Performance: send only the current locale in page state (home HTML ≈ 98 KB uncompressed today);
-  trim the client bundle (≈ 527 KB / 182 KB gz: Effect runtime + HttpApi client; consider a plain
-  `fetch` + Schema client); smaller Docker image (≈ 470 MB).
+Done (2026-12-14):
+
+- ✅ SEO: canonical URLs, `hreflang` alternates (with `x-default`), Open Graph / Twitter tags
+  (`og:title`/`og:description` folded from the page's head; project cover, else the profile photo, as
+  the image), `noindex` on 404s, JSON-LD `Person` on home, `/sitemap.xml` (from the published release,
+  with alternates) and `/robots.txt`. Absolute URLs use `siteOrigin` in `src/domain/Site.ts`; tags in
+  `src/components/seo.ts`, routes in `src/server/SeoRoutes.ts`.
+- ✅ `sameAs` (JSON-LD): only links marked "Profile of mine" in the admin (`Link.profile`, default
+  off). **Existing content has none marked**: tick LinkedIn and GitHub, then publish.
+- ✅ Only the current locale in page state: `GetContent` takes `{ locale }` and the content comes
+  through `forLocale` (other locale's text emptied, same type); `/api/content?locale=`. Home HTML
+  109 → 91 KB (state 44 → 26 KB; 23 → 17 KB gzipped). `App` keeps the current page until the next
+  one's content is cached (`Router.prefetch` on hover + `awaitPrefetch`/`unsettled`, 1 s timeout),
+  so a language switch never shows a loading screen.
+- ✅ Client bundle: the browser reads `/api/content` with a plain `fetch` + Schema decode
+  (`ContentSource.layerFetch`) instead of the HttpApi client, and `ContentUnavailable` moved to
+  `domain/Content.ts` so nothing public imports `ContentApi`. 536 → 488 KB (185 → 168 KB gz); the
+  HttpApi client now lives in the admin chunk (149 → 200 KB). The rest is the effect/ui runtime
+  (≈ 90 %): further cuts would need framework changes.
+- ✅ Docker image: `vite.host.config.ts` bundles the host, server entry and every JS dependency into
+  `dist/host/main.js` (≈ 2.9 MB, part of `pnpm build`; `pnpm start` runs it). The image holds Node
+  (`node:24-alpine`), `dist/client`, `dist/host` and `sharp` (installed alone, for musl). Estimated
+  ≈ 470 → ≈ 190 MB. The bundle was tested outside Docker (all routes); **the image itself is not
+  tested yet** (no Docker on the dev machine).
+
+To do:
+
+- First deploy (see "Notes for the next session"), then verify the image on the VPS: real size
+  (`docker image ls`), healthcheck, an image upload in the admin (`sharp` on Alpine).
+- Database backups on the VPS (`sqlite3 .backup` cron); the whole state is `data/` (database,
+  images and CV PDFs, both in `data/media`).
+- SEO follow-ups: submit the sitemap in Search Console after the deploy; a real favicon
+  (`index.html` has `data:,`); generated social cards (1200×630, JPEG/PNG: some sites ignore WebP
+  `og:image`).
 - `/` redirect is a permanent 301 to `/en`: switch to 302 if adding Accept-Language detection.
 - Browser Back from a project page: the morph targets the pre-restore scroll position (in-page
   "All projects" link is fine).
-- Database backups on the VPS (`sqlite3 .backup` cron) and the first deploy (see `deploy/README.md`).
 - Mobile menu: the palette doubles as the menu; consider a dedicated sheet.
 
 ## Notes for the next session
 
-- **Where we are (2026-12-11):** phases 0–5 done; code on GitHub (`bobellobo/portfolio`, CI green).
-  Next: the first deploy, then phase 6.
-- **First deploy is waiting on the VPS** (being cleaned up). Then follow `deploy/README.md`: copy
-  `compose.yml` and `.env` (with `ADMIN_PASSWORD_HASH`), import or copy the data, set the
-  `VPS_HOST` / `VPS_USER` / `VPS_SSH_KEY` secrets, and turn deploys on with
-  `gh variable set DEPLOY_ENABLED --body true`. Until then pushes only verify and build the image.
-- **After the first deploy:** publish once from the admin, then upload the CV PDFs (CV page →
-  print → upload) so "Download CV" appears.
+- **Where we are (2026-12-14):** phases 0–5 done; phase 6 performance and SEO work done (above,
+  not yet committed at the time of writing: check `git status`). Next: **the first deploy**, as soon as
+  the VPS is ready.
+- **First deploy:** follow `deploy/README.md`:
+  1. On the VPS: `~/portfolio` with `compose.yml`, `.env` (`GITHUB_REPOSITORY`,
+     `ADMIN_PASSWORD_HASH` from `pnpm admin:hash`, single-quoted) and `data/` owned by uid 1000.
+  2. Copy the content: the local database is in WAL mode, so copy a consistent file
+     (`sqlite3 data/portfolio.db ".backup portfolio.db"` with the dev server stopped, or include the
+     `-wal` file), plus `data/media/`.
+  3. Caddy: add the site from `deploy/Caddyfile.example` (keep `encode zstd gzip`: the Node host
+     doesn't compress); DNS for `bobellobo.com` and `www`.
+  4. GitHub: secrets `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY`, then
+     `gh variable set DEPLOY_ENABLED --body true`. Until then pushes only verify and build the image.
+  5. `ghcr.io` login on the VPS if the package is private.
+- **After the first deploy:** sign in at `/admin`, mark LinkedIn and GitHub as "Profile of mine",
+  publish once, then upload the CV PDFs (CV page → print → upload) so "Download CV" appears. Check
+  `/sitemap.xml`, `/robots.txt` and a link preview (Open Graph) on the live domain.
 
-- `pnpm install`, then `pnpm dev` (Node 24 is pinned through pnpm's runtime and Volta).
+- `pnpm install`, then `pnpm dev` (Node 24 is pinned through pnpm's runtime and Volta; a bare
+  `node` on this machine may be v22, which lacks `node:sqlite` `backup`: use `pnpm start` /
+  `pnpm exec node`).
 - The dev database is `data/portfolio.db`; re-import with `pnpm content:import ../resume/content --force --publish`.
 - `effect/ui` is experimental: the vendored `repos/effect` is ahead of the installed 4.2.1; when they
   differ, trust `node_modules/effect/dist/**/*.d.ts`.

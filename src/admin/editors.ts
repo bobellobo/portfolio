@@ -86,13 +86,15 @@ const SlugField = <M>(
 // Shared pieces
 // ---------------------------------------------------------------------------
 
-const newLink = (): Link => ({ label: emptyText, href: "https://", icon: null })
+const newLink = (): Link => ({ label: emptyText, href: "https://", icon: null, profile: false })
 
+/** `profiles`: offer the "profile of yours" toggle (the profile's own links). */
 export const LinksField = <M>(
   h: Html.H<M>,
   key: string,
   links: ReadonlyArray<Link>,
-  onChange: (links: ReadonlyArray<Link>) => M
+  onChange: (links: ReadonlyArray<Link>) => M,
+  options: { readonly profiles?: boolean } = {}
 ) =>
   ListField(h, {
     label: "Links",
@@ -119,7 +121,16 @@ export const LinksField = <M>(
               props: { label: "Icon (optional)", value: link.icon, optional: true },
               onEmit: { Picked: ({ name }) => set({ ...link, icon: name }) }
             })
-          )
+          ),
+          options.profiles === true
+            ? Toggle(h, {
+              label: "Profile of mine",
+              hint: "Your page on this site (LinkedIn, GitHub…), not a page about something else. "
+                + "Search engines are told it is the same person.",
+              checked: link.profile,
+              onChange: (profile) => set({ ...link, profile })
+            })
+            : null
         )
   })
 
@@ -259,7 +270,7 @@ export const ProfileEditor = <M>(h: Html.H<M>, profile: Profile, onChange: (prof
         })
       ),
       Panel(h, "Links", "Email, phone, profiles... Shown in the hero and the footer.").children(
-        LinksField(h, "profile-links", profile.links, (links) => onChange({ ...profile, links }))
+        LinksField(h, "profile-links", profile.links, (links) => onChange({ ...profile, links }), { profiles: true })
       )
     )
 

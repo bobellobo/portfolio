@@ -1,6 +1,7 @@
 import { PlaceScroll } from "#components/browser"
 import { Container, Prompt } from "#components/primitives"
 import { Prose } from "#components/Prose"
+import { noindex } from "#components/seo"
 import { LoadingScreen, NotFoundScreen, UnavailableScreen } from "#components/states"
 import { GetContent } from "#content/GetContent"
 import { Locale } from "#domain/Locale"
@@ -17,14 +18,16 @@ export const MarkdownPage = Html.component({
   props: Schema.Struct({ locale: Locale, slug: Schema.String }),
   model: Schema.Struct({}),
   message: Schema.Never,
-  queries: { content: { query: GetContent, args: () => ({}) } }
+  queries: { content: { query: GetContent, args: ({ props }) => ({ locale: props.locale }) } }
 }).make({
   init: () => ({}),
   update: ($) => $.model,
   head: ({ queries, props }) => {
     if (!AsyncResult.isSuccess(queries.content)) return []
     const page = queries.content.value.pages.find((p) => p.slug === props.slug)
-    return [Head.title(page === undefined ? uiText(props.locale).notFoundTitle : page.title[props.locale])]
+    return page === undefined
+      ? [Head.title(uiText(props.locale).notFoundTitle), noindex]
+      : [Head.title(page.title[props.locale])]
   },
   view: (h) => {
     const { locale, slug } = h.props

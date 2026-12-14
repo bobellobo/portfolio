@@ -1,0 +1,31 @@
+import { newPage, newProject } from "#admin/draft"
+import { emptySiteContent, type SiteContent } from "#domain/Content"
+import { describe, expect, it } from "@effect/vitest"
+import { robotsTxt, sitemapXml } from "./SeoRoutes.ts"
+
+const content: SiteContent = {
+  ...emptySiteContent,
+  projects: [{ ...newProject(emptySiteContent), slug: "engine" }],
+  pages: [{ ...newPage(emptySiteContent), slug: "about", listed: false }]
+}
+
+describe("sitemap", () => {
+  it("lists every public page in both languages with its alternates", () => {
+    const xml = sitemapXml(content, "2026-12-14T10:00:00.000Z")
+    expect(xml.match(/<loc>[^<]+<\/loc>/g)).toEqual([
+      "<loc>https://bobellobo.com/en</loc>",
+      "<loc>https://bobellobo.com/fr</loc>",
+      "<loc>https://bobellobo.com/en/projects/engine</loc>",
+      "<loc>https://bobellobo.com/fr/projects/engine</loc>",
+      "<loc>https://bobellobo.com/en/about</loc>",
+      "<loc>https://bobellobo.com/fr/about</loc>"
+    ])
+    expect(xml).toContain(`<xhtml:link rel="alternate" hreflang="x-default" href="https://bobellobo.com/en"/>`)
+    expect(xml).toContain("<lastmod>2026-12-14T10:00:00.000Z</lastmod>")
+  })
+
+  it("points crawlers at the sitemap and away from the admin", () => {
+    expect(robotsTxt).toContain("Disallow: /admin")
+    expect(robotsTxt).toContain("Sitemap: https://bobellobo.com/sitemap.xml")
+  })
+})

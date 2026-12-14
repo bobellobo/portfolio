@@ -11,7 +11,7 @@ const PublicHandlers = HttpApiBuilder.group(
     const source = yield* ContentSource
     return handlers
       .handle("health", () => Effect.succeed({ status: "ok" as const }))
-      .handle("content", () => source.published)
+      .handle("content", ({ query }) => source.published(query.locale))
   })
 )
 

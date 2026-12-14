@@ -3,6 +3,7 @@ import { Icon } from "#components/Icon"
 import { MediaImage } from "#components/MediaImage"
 import { Container, Label, Prompt, TagList, TextLink, Tile } from "#components/primitives"
 import { localizeHref, Prose } from "#components/Prose"
+import { noindex, socialImage } from "#components/seo"
 import { LoadingScreen, NotFoundScreen, UnavailableScreen } from "#components/states"
 import { GetContent } from "#content/GetContent"
 import { Locale } from "#domain/Locale"
@@ -28,7 +29,7 @@ export const ProjectPage = Html.component({
   /** The gallery image open in the lightbox, if any. */
   model: Schema.Struct({ lightbox: Schema.NullOr(Schema.Int) }),
   message: ProjectPageMessage,
-  queries: { content: { query: GetContent, args: () => ({}) } }
+  queries: { content: { query: GetContent, args: ({ props }) => ({ locale: props.locale }) } }
 }).make({
   init: () => ({ lightbox: null }),
   update: ($, message) => {
@@ -53,12 +54,15 @@ export const ProjectPage = Html.component({
   head: ({ queries, props }) => {
     if (!AsyncResult.isSuccess(queries.content)) return []
     const project = queries.content.value.projects.find((p) => p.slug === props.slug)
-    return project === undefined
-      ? [Head.title(uiText(props.locale).notFoundTitle)]
-      : [
-        Head.title(project.title[props.locale]),
-        HtmlHead.meta({ name: "description", content: project.summary[props.locale] })
-      ]
+    if (project === undefined) return [Head.title(uiText(props.locale).notFoundTitle), noindex]
+    return [
+      Head.title(project.title[props.locale]),
+      HtmlHead.meta({ name: "description", content: project.summary[props.locale] }),
+      HtmlHead.meta({ property: "og:type", content: "article" }),
+      ...(project.cover === null
+        ? []
+        : socialImage(queries.content.value, project.cover, project.title[props.locale], "summary_large_image"))
+    ]
   },
   view: (h, model) => {
     const { locale, slug } = h.props
