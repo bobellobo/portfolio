@@ -7,6 +7,7 @@ import {
   type Experience,
   type Page,
   type Project,
+  type ProjectCategory,
   type Section,
   SiteContent,
   type SkillGroup,
@@ -86,7 +87,8 @@ export const newProject = (content: SiteContent): Project => {
     technologies: [],
     tags: [],
     links: [],
-    featured: false
+    featured: false,
+    categories: []
   }
 }
 
@@ -94,6 +96,11 @@ export const newPage = (content: SiteContent): Page => {
   const id = unusedId("new-page", content.pages.flatMap((p) => [p.id, p.slug]))
   return { id, slug: id, title: emptyText, body: emptyText, listed: false }
 }
+
+export const newProjectCategory = (content: SiteContent): ProjectCategory => ({
+  id: unusedId("new-category", content.projectCategories.map((c) => c.id)),
+  title: emptyText
+})
 
 export const newSkillGroup = (content: SiteContent): SkillGroup => ({
   id: unusedId("new-group", content.skillGroups.map((g) => g.id)),
@@ -150,6 +157,7 @@ const areaOf: Record<string, AdminArea> = {
   sections: "sections",
   experiences: "experiences",
   projects: "projects",
+  projectCategories: "projects",
   skillGroups: "skills",
   pages: "pages",
   cv: "cv"
@@ -206,7 +214,10 @@ export const problemsOf = (content: SiteContent): ReadonlyArray<Problem> => {
     )
     const [head, second, ...rest] = path
     const area = areaOf[String(head)] ?? "profile"
-    const index = typeof second === "number" ? second : undefined
+    // Only the collections themselves have item pages (categories don't).
+    const index = typeof second === "number" && (head === "experiences" || head === "projects" || head === "pages")
+      ? second
+      : undefined
     const href = index !== undefined && (area === "experiences" || area === "projects" || area === "pages")
       ? AdminRoute.AdminItem.href({ params: { area, index } })
       : AdminRoute.AdminArea.href({ params: { area } })

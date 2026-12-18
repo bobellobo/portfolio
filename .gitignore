@@ -9,3 +9,5 @@ data/
 .idea/
 *.tsbuildinfo
 coverage/
+# A stray SQLite database (with its -shm/-wal files) outside data/
+portfolio.db*

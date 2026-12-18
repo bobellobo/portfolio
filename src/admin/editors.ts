@@ -4,7 +4,18 @@
  * `onChange`, so the admin root owns the only copy of the draft.
  */
 import { Icon } from "#components/Icon"
-import type { Experience, Link, Page, Profile, Project, Section, Settings, SkillGroup, Text } from "#domain/Content"
+import type {
+  Experience,
+  Link,
+  Page,
+  Profile,
+  Project,
+  ProjectCategory,
+  Section,
+  Settings,
+  SkillGroup,
+  Text
+} from "#domain/Content"
 import type { MediaId } from "#domain/Media"
 import type { Html } from "effect/ui/html"
 import { emptyText, type SectionKind, slugify } from "./draft.ts"
@@ -593,7 +604,12 @@ export const ExperienceEditor = <M>(
 export const ProjectEditor = <M>(
   h: Html.H<M>,
   project: Project,
-  options: { readonly key: string; readonly back: string; readonly onChange: (project: Project) => M }
+  options: {
+    readonly key: string
+    readonly back: string
+    readonly categories: ReadonlyArray<ProjectCategory>
+    readonly onChange: (project: Project) => M
+  }
 ) => {
   const { key, onChange } = options
   const set = (patch: Partial<Project>) => onChange({ ...project, ...patch })
@@ -626,6 +642,7 @@ export const ProjectEditor = <M>(
           hint: "Where or for whom, such as \"STMicroelectronics | Catania, Italy\".",
           onChange: (context) => set({ context })
         }),
+        CategoriesField(h, options.categories, project.categories, (categories) => set({ categories })),
         Row(h).children(
           IconPicker(h, {
             key: `${key}-icon`,
@@ -760,6 +777,80 @@ export const PageEditor = <M>(
       )
     )
 }
+
+/**
+ * A project's categories: every category as a toggle, in the categories'
+ * order. Ids no category has (a deleted one) are dropped on the next change.
+ */
+const CategoriesField = <M>(
+  h: Html.H<M>,
+  categories: ReadonlyArray<ProjectCategory>,
+  selected: ReadonlyArray<string>,
+  onChange: (ids: ReadonlyArray<string>) => M
+) =>
+  h.div.class("flex flex-col gap-1.5").children(
+    h.span.class(labelClass).children("Categories"),
+    categories.length === 0
+      ? h.p.class("text-xs text-subtle").children("No categories yet: add them under the projects list.")
+      : h.div.attr("role", "group").attr("aria-label", "Categories").class("flex flex-wrap gap-2").children(
+        categories.map((category) => {
+          const on = selected.includes(category.id)
+          const next = categories
+            .map((c) => c.id)
+            .filter((id) => id === category.id ? !on : selected.includes(id))
+          return h.button
+            .key(category.id)
+            .attr("type", "button")
+            .attr("aria-pressed", on ? "true" : "false")
+            .class(
+              `inline-flex items-center gap-1.5 rounded-control border px-3 py-1.5 text-sm transition hover:border-accent hover:text-accent ${
+                on ? "border-accent bg-accent/10 text-accent" : "border-border text-muted"
+              }`
+            )
+            .on("click", onChange(next))
+            .children(on ? Icon(h, "check", "size-3.5") : null, titleOf(category.title, category.id))
+        })
+      )
+  )
+
+/** The categories of the projects' filter, under the projects list. */
+export const ProjectCategoriesEditor = <M>(
+  h: Html.H<M>,
+  categories: ReadonlyArray<ProjectCategory>,
+  options: {
+    readonly onChange: (categories: ReadonlyArray<ProjectCategory>) => M
+    readonly create: () => ProjectCategory
+  }
+) =>
+  Panel(
+    h,
+    "Categories",
+    "Broad kinds of project, such as Work, Personal or Homelab. Visitors filter the projects by them, in this order; a category no project uses isn't offered."
+  ).children(
+    ListField(h, {
+      label: "Categories",
+      items: categories,
+      onChange: options.onChange,
+      create: options.create,
+      addLabel: "Add a category",
+      itemName: (category) => titleOf(category.title, category.id),
+      render: (category, _index, set) =>
+        Row(h).children(
+          LocalizedField(h, {
+            label: "Name",
+            value: category.title,
+            onChange: (title) => set({ ...category, title })
+          }),
+          TextField(h, {
+            label: "Id",
+            value: category.id,
+            mono: true,
+            hint: "In the address: ?category=<this>.",
+            onChange: (id) => set({ ...category, id })
+          })
+        )
+    })
+  )
 
 // ---------------------------------------------------------------------------
 // Skills

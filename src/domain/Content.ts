@@ -187,6 +187,15 @@ const contentModel = <M extends Schema.Top>(markdown: M, rules: Rules = checked)
     highlights: Schema.Array(ExperienceHighlight)
   })
 
+  /**
+   * A broad kind of project, such as Work, Personal or Homelab: what the
+   * projects' filter offers, in this order.
+   */
+  const ProjectCategory = Schema.Struct({
+    id: Slug,
+    title: Text
+  })
+
   const Project = Schema.Struct({
     id: Slug,
     /** URL segment: `/en/projects/<slug>`. */
@@ -204,7 +213,12 @@ const contentModel = <M extends Schema.Top>(markdown: M, rules: Rules = checked)
     technologies: Schema.Array(Schema.String),
     tags: Schema.Array(Schema.String),
     links: Schema.Array(Link),
-    featured: Schema.Boolean
+    featured: Schema.Boolean,
+    /**
+     * The ids of its `ProjectCategory`s. Ids no category has are ignored.
+     * Projects stored before categories existed load with none.
+     */
+    categories: Schema.Array(Schema.String).pipe(Schema.withDecodingDefaultKey(Effect.succeed([])))
   })
 
   /** A free-form Markdown page at `/<locale>/<slug>`. */
@@ -249,6 +263,10 @@ const contentModel = <M extends Schema.Top>(markdown: M, rules: Rules = checked)
       unique((p: typeof Project.Type) => p.id, "project id"),
       unique((p: typeof Project.Type) => p.slug, "project slug")
     ),
+    // Content stored before categories existed loads with none.
+    projectCategories: Schema.Array(ProjectCategory)
+      .check(unique((c: { readonly id: string }) => c.id, "project category id"))
+      .pipe(Schema.withDecodingDefaultKey(Effect.succeed([]))),
     skillGroups: Schema.Array(SkillGroup).check(unique((g: { readonly id: string }) => g.id, "skill group id")),
     pages: Schema.Array(Page).check(
       unique((p: typeof Page.Type) => p.id, "page id"),
@@ -278,7 +296,20 @@ const contentModel = <M extends Schema.Top>(markdown: M, rules: Rules = checked)
     files: Localized(Schema.NullOr(DocumentId))
   })
 
-  return { Markdown, Link, SpokenLanguage, SkillGroup, Profile, Experience, Project, Page, Section, Cv, fields }
+  return {
+    Markdown,
+    Link,
+    SpokenLanguage,
+    SkillGroup,
+    Profile,
+    Experience,
+    ProjectCategory,
+    Project,
+    Page,
+    Section,
+    Cv,
+    fields
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -298,6 +329,8 @@ export const Profile = source.Profile
 export type Profile = typeof Profile.Type
 export const Experience = source.Experience
 export type Experience = typeof Experience.Type
+export const ProjectCategory = source.ProjectCategory
+export type ProjectCategory = typeof ProjectCategory.Type
 export const Project = source.Project
 export type Project = typeof Project.Type
 export const Page = source.Page
@@ -338,6 +371,7 @@ export const Editing = (() => {
     Cv: model.Cv,
     Profile: model.Profile,
     Experience: model.Experience,
+    ProjectCategory: model.ProjectCategory,
     Project: model.Project,
     Page: model.Page,
     Section: model.Section,
@@ -411,6 +445,7 @@ export declare namespace Published {
   export type Profile = typeof published.Profile.Type
   export type Experience = typeof published.Experience.Type
   export type Project = typeof published.Project.Type
+  export type ProjectCategory = typeof published.ProjectCategory.Type
   export type Page = typeof published.Page.Type
   export type Section = typeof published.Section.Type
 }
@@ -439,6 +474,7 @@ export const emptySiteContent: SiteContent = {
   sections: [{ _tag: "Hero", id: "home", visible: true }],
   experiences: [],
   projects: [],
+  projectCategories: [],
   skillGroups: [],
   pages: [],
   cv: emptyCv

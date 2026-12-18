@@ -1,8 +1,8 @@
 /**
  * The hero, as a magazine's opening page: roles and availability on a mono
- * line, the name in huge capitals, a dimension line measuring the career,
+ * line, the name in large capitals on one line, a dimension line measuring the career,
  * then the bio in the reading serif beside a column of facts and the
- * portrait in black and white.
+ * portrait in black and white (in colour on hover).
  */
 import type { PublishedContent } from "#domain/Content"
 import type { Locale } from "#domain/Locale"
@@ -78,14 +78,12 @@ export const Hero = <M>(
             ? Availability(h, profile.availability.label[locale], contacts[0]?.href)
             : null
         ),
-      // The name, one word per line.
+      // The name: one line on wide screens, wrapping between words on phones.
       h.h1
         .attr("id", `${options.id}-title`)
         .attr("style", "--i: 1")
-        .class("enter headline text-[clamp(3.75rem,19.5vw,18rem)] [overflow-wrap:anywhere] text-fg")
-        .children(
-          profile.name.split(/\s+/).filter((word) => word !== "").map((word) => h.span.class("block").children(word))
-        ),
+        .class("enter headline text-[clamp(2.75rem,8vw,7.5rem)] text-balance text-fg")
+        .children(profile.name),
       facts.length === 0
         ? null
         : DimensionLine(h, facts.join(" · ")).attr("style", "--i: 2").class("enter mt-6 mb-10 sm:mb-14"),
@@ -162,13 +160,15 @@ export const Hero = <M>(
                   }))
               )
             ),
-          // Portrait, in black and white.
+          // Portrait, in black and white until hovered.
           profile.photo === null ? null : h.figure
             .attr("style", "--i: 5")
             .class("enter lg:col-span-3")
             .children(
               MediaImage(h, { id: profile.photo, sizes: media, alt: profile.photoAlt[locale], eager: true })
-                .class("aspect-[4/5] w-full object-cover grayscale")
+                .class(
+                  "aspect-[4/5] w-full object-cover grayscale transition duration-500 ease-standard hover:grayscale-0"
+                )
             )
         )
     )

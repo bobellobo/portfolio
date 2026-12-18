@@ -64,7 +64,14 @@ tiles, spotlight, git graph, role ticker); same features and content.
 - Header, mobile menu, palette, project and Markdown pages, status screens, workbench restyled.
 - Admin restyled through the tokens and primitives (layout unchanged).
 - Social cards redrawn (uppercase title, serif subtitle, grayscale picture); favicon is a "T." mark.
-- Next: review on real devices, tune spacing, decide on the printed CV's accent (now dark green).
+- Adjustments: light accent is international orange `#ff4f00`; the name in the hero is on one line;
+  photos turn to colour on hover (`hover:` is plain `:hover`, see `src/styles.css`).
+- Project categories (`projectCategories`, `Project.categories`, several per project, edited under
+  Admin › Projects) and a filter bar above the projects, after positions-revue.fr: categories with
+  counts and a search. The list shows 6 until "Show all" (a search shows every match). All of it is
+  in the URL (`?category=<id>`, `?q=`, `?projects=all`).
+- Next: review on real devices, tune spacing, decide on the printed CV's accent (now orange),
+  rethink the huge footer.
 
 ### ✅ 4. Admin
 

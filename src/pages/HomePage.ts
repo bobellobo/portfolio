@@ -8,32 +8,69 @@ import { SkillsSection } from "#components/sections/SkillsSection"
 import { personJsonLd } from "#components/seo"
 import { LoadingScreen, UnavailableScreen } from "#components/states"
 import { GetContent } from "#content/GetContent"
-import { Locale } from "#domain/Locale"
-import { AppRoute } from "#routes"
+import { AppRoute, HomeRoute } from "#routes"
 import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
-import { Head } from "effect/ui"
+import { Command, Head, Router, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 
-/** The home page: the published sections, in order. */
+export const HomePageMessage = UiSchema.TaggedEnum({
+  ToggledProjectFilter: {},
+  ChoseProjectCategory: { category: Schema.optional(Schema.String) },
+  TypedProjectSearch: { query: Schema.String },
+  ClearedProjectFilters: {},
+  ToggledAllProjects: { all: Schema.Boolean }
+})
+
+/**
+ * The home page: the published sections, in order. It takes its whole route
+ * (the public one or the admin preview): the projects' filter is in its search.
+ */
 export const HomePage = Html.component({
   name: "HomePage",
-  props: Schema.Struct({ locale: Locale }),
-  model: Schema.Struct({}),
-  message: Schema.Never,
-  queries: { content: { query: GetContent, args: ({ props }) => ({ locale: props.locale }) } }
+  props: Schema.Struct({ route: HomeRoute }),
+  /** Whether the projects' list of categories is open. */
+  model: Schema.Struct({ filterOpen: Schema.Boolean }),
+  message: HomePageMessage,
+  queries: { content: { query: GetContent, args: ({ props }) => ({ locale: props.route.params.locale }) } }
 }).make({
-  init: () => ({}),
-  update: ($) => $.model,
-  head: ({ queries, props }) =>
-    AsyncResult.isSuccess(queries.content)
+  init: () => ({ filterOpen: false }),
+  update: ($, message) =>
+    HomePageMessage.match(message, {
+      ToggledProjectFilter: () => $.evolve({ filterOpen: (open) => !open }),
+      // A new category starts collapsed. `undefined` removes a param.
+      ChoseProjectCategory: ({ category }) =>
+        $.set({ filterOpen: false }).run(
+          Router.patchSearch(AppRoute, $.props.route, { category, projects: undefined }).pipe(Command.asNoop)
+        ),
+      // Replaces the history entry (the default): typing doesn't fill Back.
+      TypedProjectSearch: ({ query }) =>
+        $.run(
+          Router.patchSearch(AppRoute, $.props.route, { q: query === "" ? undefined : query, projects: undefined })
+            .pipe(Command.asNoop)
+        ),
+      ClearedProjectFilters: () =>
+        $.set({ filterOpen: false }).run(
+          Router.patchSearch(AppRoute, $.props.route, { category: undefined, q: undefined, projects: undefined })
+            .pipe(Command.asNoop)
+        ),
+      ToggledAllProjects: ({ all }) =>
+        $.run(
+          Router.patchSearch(AppRoute, $.props.route, { projects: all ? "all" : undefined }).pipe(Command.asNoop)
+        )
+    }),
+  head: ({ queries, props }) => {
+    const locale = props.route.params.locale
+    return AsyncResult.isSuccess(queries.content)
       ? [
-        Head.title(queries.content.value.profile.headline[props.locale]),
-        personJsonLd(queries.content.value, props.locale, AppRoute.Home.href({ params: { locale: props.locale } }))
+        Head.title(queries.content.value.profile.headline[locale]),
+        personJsonLd(queries.content.value, locale, AppRoute.Home.href({ params: { locale } }))
       ]
-      : [],
-  view: (h) => {
-    const { locale } = h.props
+      : []
+  },
+  view: (h, model) => {
+    const { route } = h.props
+    const locale = route.params.locale
     return AsyncResult.match(h.queries.content, {
       onInitial: () => LoadingScreen(h, locale),
       onFailure: () => UnavailableScreen(h, locale),
@@ -65,9 +102,23 @@ export const HomePage = Html.component({
                   id: section.id,
                   title: section.title[locale],
                   projects: content.projects,
+                  categories: content.projectCategories,
                   media: content.media,
                   locale,
-                  hrefOf: (project) => AppRoute.Project.href({ params: { locale, slug: project.slug } })
+                  hrefOf: (project) => AppRoute.Project.href({ params: { locale, slug: project.slug } }),
+                  filter: {
+                    category: route.search.category,
+                    query: route.search.q ?? "",
+                    all: route.search.projects === "all",
+                    open: model.filterOpen
+                  },
+                  on: {
+                    toggledFilter: HomePageMessage.ToggledProjectFilter(),
+                    choseCategory: (category) => HomePageMessage.ChoseProjectCategory({ category }),
+                    typedQuery: (query) => HomePageMessage.TypedProjectSearch({ query }),
+                    clearedFilters: HomePageMessage.ClearedProjectFilters(),
+                    toggledAll: (all) => HomePageMessage.ToggledAllProjects({ all })
+                  }
                 })
               case "Skills":
                 return SkillsSection(h, {

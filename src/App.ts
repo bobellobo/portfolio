@@ -152,7 +152,7 @@ export const App = Html.component({
     model.next !== null && Router.unsettled,
     // Fetches a page's content on link hover, focus or touch, and on navigation.
     Router.prefetch(AppRoute, {
-      Home: ({ params }) => [Router.page(HomePage, { locale: params.locale })],
+      Home: (route) => [Router.page(HomePage, { route })],
       Project: ({ params }) => [Router.page(ProjectPage, { locale: params.locale, slug: params.slug })],
       Page: ({ params }) => [Router.page(MarkdownPage, { locale: params.locale, slug: params.slug })],
       Admin: () => [],
@@ -228,7 +228,7 @@ export const App = Html.component({
           .children(
             // Keyed by path: a new page mounts fresh, a hash change doesn't.
             AppRoute.match(route, {
-              Home: (r) => HomePage(h, { key: AppRoute.printPath(r), props: { locale } }),
+              Home: (r) => HomePage(h, { key: AppRoute.printPath(r), props: { route: r } }),
               Project: (r) => ProjectPage(h, { key: AppRoute.printPath(r), props: { locale, slug: r.params.slug } }),
               Page: (r) => MarkdownPage(h, { key: AppRoute.printPath(r), props: { locale, slug: r.params.slug } }),
               // Admin routes return early above.

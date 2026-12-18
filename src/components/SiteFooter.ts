@@ -29,7 +29,7 @@ export const SiteFooter = <M>(
               "group headline reveal self-start text-[clamp(3.25rem,11vw,9.5rem)] text-fg transition hover:text-accent"
             )
             .children(
-              t.writeToMe,
+              t.contactMe,
               h.span
                 .attr("aria-hidden", "true")
                 .class(

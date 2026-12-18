@@ -21,18 +21,30 @@ export type AdminArea = typeof AdminArea.Type
 export const AdminCollection = Schema.Literals(["experiences", "projects", "pages"])
 export type AdminCollection = typeof AdminCollection.Type
 
+/**
+ * The home page's project list, in the URL so a link, a reload or Back shows
+ * the same list: `?category=personal` keeps the projects in that category,
+ * `?q=` those matching a search,
+ * `?projects=all` shows the whole list instead of the first few.
+ */
+const homeSearch = {
+  category: Schema.optional(Schema.String),
+  q: Schema.optional(Schema.String),
+  projects: Schema.optional(Schema.Literal("all"))
+}
+
 // Every public page lives under its locale. A literal segment beats a param,
 // so `/en/projects/x` is a project, `/en/x` a Markdown page and `/admin` the admin.
 export const AppRoute = Route.union(
   {
-    Home: Route.make("/:locale", { params: { locale: Locale } }),
+    Home: Route.make("/:locale", { params: { locale: Locale }, search: homeSearch }),
     Project: Route.make("/:locale/projects/:slug", { params: { locale: Locale, slug: Schema.String } }),
     Page: Route.make("/:locale/:slug", { params: { locale: Locale, slug: Schema.String } }),
     Admin: Route.make("/admin"),
     AdminArea: Route.make("/admin/:area", { params: { area: AdminArea } }),
     AdminItem: Route.make("/admin/:area/:index", { params: { area: AdminCollection, index: Schema.Int } }),
     // The public pages, rendered from the saved draft.
-    PreviewHome: Route.make("/admin/preview/:locale", { params: { locale: Locale } }),
+    PreviewHome: Route.make("/admin/preview/:locale", { params: { locale: Locale }, search: homeSearch }),
     PreviewProject: Route.make("/admin/preview/:locale/projects/:slug", {
       params: { locale: Locale, slug: Schema.String }
     }),
@@ -52,6 +64,10 @@ export const AdminRoute = AppRoute.subset([
   "PreviewPage"
 ])
 export type AdminRoute = typeof AdminRoute.Type
+
+/** The routes that show the home page: the public one and its admin preview. */
+export const HomeRoute = AppRoute.subset(["Home", "PreviewHome"])
+export type HomeRoute = typeof HomeRoute.Type
 
 export const PreviewRoute = AppRoute.subset(["PreviewHome", "PreviewProject", "PreviewPage"])
 export type PreviewRoute = typeof PreviewRoute.Type

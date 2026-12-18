@@ -291,7 +291,8 @@ export const fromLegacy = (legacy: Legacy, media: ReadonlyMap<string, MediaId>) 
         links: legacyProject.links
           .filter((link) => link.url.trim() !== "" && link.url.trim() !== "#")
           .map((link) => ({ label: link.label, href: link.url.trim(), icon: null, profile: false })),
-        featured: false
+        featured: false,
+        categories: []
       })
     }
 
@@ -358,6 +359,7 @@ export const fromLegacy = (legacy: Legacy, media: ReadonlyMap<string, MediaId>) 
       sections,
       experiences,
       projects,
+      projectCategories: [],
       skillGroups,
       pages,
       // The old CV text is the bio, which the CV shows when its own summary is empty.

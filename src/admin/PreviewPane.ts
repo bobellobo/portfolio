@@ -93,7 +93,7 @@ export const PreviewPane = Html.component({
       .children(
         h.main.class("flex-1").children(
           PreviewRoute.match(route, {
-            PreviewHome: () => HomePage(h, { key, props: { locale } }),
+            PreviewHome: (r) => HomePage(h, { key, props: { route: r } }),
             PreviewProject: (r) => ProjectPage(h, { key, props: { locale, slug: r.params.slug } }),
             PreviewPage: (r) => MarkdownPage(h, { key, props: { locale, slug: r.params.slug } })
           })

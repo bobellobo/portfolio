@@ -26,6 +26,7 @@ import {
   newExperience,
   newPage,
   newProject,
+  newProjectCategory,
   newSection,
   newSkillGroup,
   type Problem,
@@ -38,6 +39,7 @@ import {
   PageEditor,
   PageHeader,
   ProfileEditor,
+  ProjectCategoriesEditor,
   ProjectEditor,
   SectionsEditor,
   SettingsEditor,
@@ -140,6 +142,7 @@ export const AdminMessage = UiSchema.TaggedEnum({
   EditedProjects: { projects: Schema.Array(Draft.Project) },
   EditedProject: { index: Schema.Int, project: Draft.Project },
   ClickedAddProject: {},
+  EditedProjectCategories: { projectCategories: Schema.Array(Draft.ProjectCategory) },
   EditedPages: { pages: Schema.Array(Draft.Page) },
   EditedPage: { index: Schema.Int, page: Draft.Page },
   ClickedAddPage: {},
@@ -353,6 +356,7 @@ export const AdminAppNoDeps = Html.component({
         edit((c) => ({ ...c, projects: c.projects.map((p, i) => (i === index ? project : p)) })),
       ClickedAddProject: () =>
         edit((c) => ({ ...c, projects: [newProject(c), ...c.projects] })).run(openItem("projects", 0)),
+      EditedProjectCategories: ({ projectCategories }) => edit((c) => ({ ...c, projectCategories })),
       EditedPages: ({ pages }) => edit((c) => ({ ...c, pages })),
       EditedPage: ({ index, page }) => edit((c) => ({ ...c, pages: c.pages.map((p, i) => (i === index ? page : p)) })),
       ClickedAddPage: () => {
@@ -872,6 +876,7 @@ const AreaView = (h: H, model: Editing, route: Exclude<AdminRoute, PreviewRoute>
         return project === undefined ? Missing(h, back, "All projects") : ProjectEditor(h, project, {
           key,
           back,
+          categories: content.projectCategories,
           onChange: (project) => AdminMessage.EditedProject({ index, project })
         })
       }
@@ -909,20 +914,33 @@ const AreaView = (h: H, model: Editing, route: Exclude<AdminRoute, PreviewRoute>
         icon: () => "briefcase",
         badges: (e) => e.end === null ? ["current"] : []
       })
-    case "projects":
-      return CollectionList(h, {
-        title: "Projects",
-        description: "In the order of the projects grid. Featured projects get a larger tile.",
-        items: content.projects,
-        onChange: (projects) => AdminMessage.EditedProjects({ projects }),
-        onAdd: AdminMessage.ClickedAddProject(),
-        addLabel: "New project",
-        hrefOf: (index) => itemHref("projects", index),
-        titleOf: (p) => titleOf(p.title, "New project"),
-        metaOf: (p) => `/projects/${p.slug}`,
-        icon: (p) => p.icon,
-        badges: (p) => [...(p.featured ? ["featured"] : []), ...(p.cover === null ? ["no cover"] : [])]
-      })
+    case "projects": {
+      return h.div.class("flex flex-col gap-6").children(
+        CollectionList(h, {
+          title: "Projects",
+          description: "In the order of the projects grid. Featured projects get a larger tile.",
+          items: content.projects,
+          onChange: (projects) => AdminMessage.EditedProjects({ projects }),
+          onAdd: AdminMessage.ClickedAddProject(),
+          addLabel: "New project",
+          hrefOf: (index) => itemHref("projects", index),
+          titleOf: (p) => titleOf(p.title, "New project"),
+          metaOf: (p) =>
+            [
+              `/projects/${p.slug}`,
+              ...content.projectCategories
+                .filter((c) => p.categories.includes(c.id))
+                .map((c) => titleOf(c.title, c.id))
+            ].join(" · "),
+          icon: (p) => p.icon,
+          badges: (p) => [...(p.featured ? ["featured"] : []), ...(p.cover === null ? ["no cover"] : [])]
+        }),
+        ProjectCategoriesEditor(h, content.projectCategories, {
+          onChange: (projectCategories) => AdminMessage.EditedProjectCategories({ projectCategories }),
+          create: () => newProjectCategory(content)
+        })
+      )
+    }
     case "pages":
       return CollectionList(h, {
         title: "Pages",

@@ -2,6 +2,10 @@
 @import "tailwindcss" source(none);
 @source "./";
 @source "../index.html";
+/* Tailwind v4 puts `hover:` inside `@media (hover: hover)`, which touchscreen
+   laptops fail even with a mouse: every hover style vanished there. Plain
+   `:hover`, as in v3 (a tap may leave a hover state on phones; harmless here). */
+@custom-variant hover (&:hover);
 @import "@fontsource-variable/geist";
 @import "@fontsource-variable/geist-mono";
 @import "@fontsource-variable/newsreader/opsz.css";

@@ -43,6 +43,7 @@ export const publishContent = (
       }))
     })),
     projects: content.projects.map((project) => ({ ...project, body: md(project.body) })),
+    projectCategories: content.projectCategories,
     skillGroups: content.skillGroups,
     pages: content.pages.map((page) => ({ ...page, body: md(page.body) })),
     media,

@@ -83,7 +83,7 @@ Rendering rules:
 
 - **Look**: editorial, not terminal. Black and white, full-width rows separated by rules (no cards,
   shadows or gradients, radius 0–2px), Geist for titles and interface, Newsreader (serif) for reading
-  text, Geist Mono only for small metadata. One accent, acid green (darker green in light), used
+  text, Geist Mono only for small metadata. One accent, acid green in dark and international orange in light, used
   rarely: availability dot, focus, link hover. Dark is hybrid A of the redesign, light is C's palette.
 - **Tokens** live only in `src/theme.css` (colors, fonts, radii, light overrides). Components
   use semantic Tailwind names (`bg-surface`, `text-muted`, `border-border`, `border-fg`, `font-serif`...),
@@ -147,6 +147,10 @@ experiences, projects, skill groups and pages collections. Visitor-facing text i
   the JSON in `draft` and `releases`, or a Schema default for the new field.
   "Unpublished changes" compares draft and release re-encoded through the current model, so a
   new field with a default doesn't count as a change.
+- **Project categories**: `projectCategories` (id + localized name, ordered) and `categories` (ids)
+  on each project, which can be in several. The home's filter bar offers the used ones and a search;
+  its state is the Home route's search (`?category=`, `?q=`, `?projects=all`), read and written by
+  `HomePage` with `Router.patchSearch`.
 - **Media**: `MediaStore` converts uploads to WebP (max 1920px), names them by content hash, stores
   them in `MEDIA_DIR` (default `data/media`), and serves them at `/media/<id>.webp`.
 - **Social cards**: `src/domain/SocialCard.ts` says what each page's `og:image` shows,
