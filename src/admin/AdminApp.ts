@@ -536,9 +536,9 @@ const Sidebar = (h: H, area: AdminArea | null) =>
       "flex shrink-0 flex-col gap-1 border-b border-border bg-surface md:sticky md:top-0 md:h-dvh md:w-56 md:border-r md:border-b-0"
     )
     .children(
-      h.div.class("flex items-center gap-2 px-4 py-4").children(
-        h.span.class("font-mono text-sm text-accent").children("~/admin"),
-        h.span.class("caret font-mono text-sm text-subtle")
+      h.div.class("flex items-baseline gap-2 px-4 py-4").children(
+        h.span.class("headline text-base text-fg").children("Admin"),
+        h.span.attr("aria-hidden", "true").class("size-1.5 self-center rounded-full bg-accent")
       ),
       h.nav
         .attr("aria-label", "Admin")
@@ -554,7 +554,7 @@ const Sidebar = (h: H, area: AdminArea | null) =>
                 active ? "bg-raised text-fg" : "text-muted hover:bg-raised/60 hover:text-fg"
               }`
             )
-            .children(Icon(h, item.icon, `size-4 ${active ? "text-accent" : ""}`), item.label)
+            .children(Icon(h, item.icon, `size-4 ${active ? "text-fg" : ""}`), item.label)
         })),
       h.div.class("hidden flex-col gap-1 border-t border-border p-2 md:flex").children(
         h.a
@@ -619,7 +619,7 @@ const SaveStatus = (h: H, model: Editing) => {
 const ProblemList = (h: H, problems: ReadonlyArray<Problem>) =>
   h.ul
     .class(
-      "absolute top-full left-0 z-30 mt-2 flex w-80 flex-col gap-2 rounded-control border border-border bg-surface p-3 shadow-tile"
+      "absolute top-full left-0 z-30 mt-2 flex w-80 flex-col gap-2 rounded-control border border-fg bg-bg p-3"
     )
     .children(
       problems.slice(0, 12).map((problem, i) =>
@@ -709,7 +709,7 @@ const DiscardButton = (h: H, model: Editing) =>
       ),
     h.div
       .class(
-        "absolute top-full right-0 z-30 mt-2 flex w-72 flex-col gap-2 rounded-control border border-border bg-surface p-3 shadow-tile"
+        "absolute top-full right-0 z-30 mt-2 flex w-72 flex-col gap-2 rounded-control border border-fg bg-bg p-3"
       )
       .children(
         h.p.class("text-sm text-fg").children("Discard all changes?"),
@@ -751,7 +751,7 @@ const PublishDialog = (h: H, model: Editing, publish: Exclude<PublishState, { re
   h.dialog
     .attr("aria-label", "Publish")
     .class(
-      "m-auto w-[min(28rem,calc(100vw-2rem))] rounded-tile border border-border bg-surface p-0 text-fg shadow-glow backdrop:bg-bg/70"
+      "m-auto w-[min(28rem,calc(100vw-2rem))] border border-fg bg-bg p-0 text-fg backdrop:bg-bg/70"
     )
     .modal(true)
     .on("cancel", AdminMessage.ClosedPublish())
@@ -814,7 +814,7 @@ const NoticeToast = (h: H, notice: typeof Notice.Type) =>
   h.div
     .attr("role", "status")
     .class(
-      `enter fixed right-4 bottom-4 z-40 flex max-w-sm items-center gap-3 rounded-control border bg-surface px-4 py-3 text-sm shadow-tile ${
+      `enter fixed right-4 bottom-4 z-40 flex max-w-sm items-center gap-3 rounded-control border bg-surface px-4 py-3 text-sm ${
         notice.tone === "success" ? "border-success/30" : "border-danger/30"
       }`
     )
@@ -966,12 +966,12 @@ const Overview = (h: H, model: Editing) => {
       .key(area)
       .attr("href", hrefOf(area))
       .class(
-        "group flex items-center gap-3 rounded-tile border border-border bg-surface p-4 shadow-tile transition hover:-translate-y-0.5 hover:border-border-strong"
+        "group flex items-center gap-3 rounded-tile border border-border bg-surface p-4 transition hover:border-fg"
       )
       .children(
         h.span
           .class(
-            "inline-flex size-10 items-center justify-center rounded-control border border-border bg-raised text-accent"
+            "inline-flex size-10 items-center justify-center rounded-control border border-border text-fg"
           )
           .children(Icon(h, icon, "size-5")),
         h.span.class("flex flex-col").children(

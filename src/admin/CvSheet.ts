@@ -91,7 +91,7 @@ export const CvSheet = <M>(h: Html.H<M>, content: SiteContent, cv: Cv, locale: L
     .attr("aria-label", `CV (${locale.toUpperCase()})`)
     .attr("style", `--cv-scale: ${cv.scale[locale] / 100}`)
     .class(
-      "relative h-[297mm] w-[210mm] shrink-0 overflow-hidden bg-surface text-fg shadow-tile [print-color-adjust:exact]"
+      "relative h-[297mm] w-[210mm] shrink-0 overflow-hidden bg-surface text-fg [print-color-adjust:exact]"
     )
     .children(
       h.div

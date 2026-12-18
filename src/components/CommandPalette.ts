@@ -137,13 +137,13 @@ export const CommandPalette = Html.component({
     return h.dialog
       .attr("aria-label", t.label)
       .class(
-        "m-auto mt-[12vh] w-[min(36rem,calc(100vw-2rem))] overflow-hidden rounded-tile border border-border bg-surface p-0 text-fg shadow-glow"
+        "m-auto mt-[12vh] w-[min(38rem,calc(100vw-2rem))] overflow-hidden border border-fg bg-bg p-0 text-fg"
       )
       .modal(true)
       .on("cancel", CommandPaletteMessage.CancelledDialog())
       .children(
         h.div
-          .class("flex items-center gap-3 border-b border-border px-4")
+          .class("flex items-center gap-3 border-b border-fg px-4")
           .children(
             Icon(h, "search", "size-4 text-subtle"),
             h.input
@@ -156,7 +156,7 @@ export const CommandPalette = Html.component({
               .attr("placeholder", t.placeholder)
               .attr("autocomplete", "off")
               .attr("spellcheck", "false")
-              .class("h-12 flex-1 bg-transparent text-sm text-fg outline-none placeholder:text-subtle")
+              .class("h-14 flex-1 bg-transparent text-base text-fg outline-none placeholder:text-subtle")
               .value(model.query)
               .on("input", ({ value }) => CommandPaletteMessage.TypedQuery({ query: value })),
             Kbd(h).children("Esc")
@@ -189,16 +189,16 @@ export const CommandPalette = Html.component({
                         .attr("aria-selected", active ? "true" : "false")
                         .attr("data-palette-active", String(active))
                         .class(
-                          `flex w-full cursor-pointer items-center gap-3 rounded-control px-3 py-2 text-left text-sm transition-colors ${
-                            active ? "bg-raised text-fg" : "text-muted"
+                          `flex w-full cursor-pointer items-center gap-3 px-3 py-2 text-left text-sm transition-colors ${
+                            active ? "bg-fg text-bg" : "text-muted"
                           }`
                         )
                         .on("pointerenter", CommandPaletteMessage.HoveredItem({ index }))
                         .on("click", CommandPaletteMessage.ClickedItem({ id: item.id }))
                       return base.children(
-                        Icon(h, item.icon, `size-4 ${active ? "text-accent" : "text-subtle"}`),
+                        Icon(h, item.icon, `size-4 ${active ? "text-bg" : "text-subtle"}`),
                         h.span.class("flex-1 truncate").children(item.label),
-                        active ? Icon(h, "arrow-right", "size-3.5 text-subtle") : null
+                        active ? h.span.attr("aria-hidden", "true").children("→") : null
                       )
                     })
                   )
@@ -209,7 +209,7 @@ export const CommandPalette = Html.component({
             "flex items-center justify-between gap-3 border-t border-border px-4 py-2 font-mono text-[0.68rem] text-subtle"
           )
           .children(
-            h.span.attr("aria-live", "polite").class("text-accent").children(model.notice ?? ""),
+            h.span.attr("aria-live", "polite").class("text-fg").children(model.notice ?? ""),
             h.span
               .class("flex items-center gap-1.5")
               .children(Kbd(h).children("↑"), Kbd(h).children("↓"), Kbd(h).children("↵"))

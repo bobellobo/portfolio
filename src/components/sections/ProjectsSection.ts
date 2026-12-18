@@ -1,19 +1,15 @@
+/**
+ * Projects as an index of numbered rows, like a review's table of contents:
+ * text on the left (number and context, title, summary, technologies), the
+ * cover on the right, in black and white until the row is hovered. Each row
+ * is one link to the project page; featured projects get a larger cover.
+ */
 import type { MediaSize, Published } from "#domain/Content"
 import type { Locale } from "#domain/Locale"
 import { uiText } from "#domain/UiText"
 import type { Html } from "effect/ui/html"
-import { bentoSpans, spanClass } from "../bento.ts"
-import { Icon } from "../Icon.ts"
 import { MediaImage } from "../MediaImage.ts"
-import { LinkTile, SectionHeading, Tag } from "../primitives.ts"
-
-/** Cover proportions by span: the wider the card, the more panoramic. */
-const coverClass: Record<number, string> = {
-  2: "aspect-video",
-  3: "aspect-video",
-  4: "aspect-video lg:aspect-[21/9]",
-  6: "aspect-video lg:aspect-[3/1]"
-}
+import { rule, SectionHeading, TagList, twoDigits } from "../primitives.ts"
 
 export const ProjectsSection = <M>(
   h: Html.H<M>,
@@ -26,67 +22,77 @@ export const ProjectsSection = <M>(
     readonly hrefOf: (project: Published.Project) => string
   }
 ) => {
-  const { locale } = options
+  const { locale, projects } = options
   const t = uiText(locale)
-  const spans = bentoSpans(options.projects.map((project) => project.featured))
-  return h.section
-    .attr("id", options.id)
-    .attr("aria-labelledby", `${options.id}-title`)
-    .class("scroll-mt-20")
-    .children(
-      SectionHeading(h, { id: options.id, title: options.title, command: "ls -la" }),
-      // Rows always fill the 6 columns (see bento.ts). Two equal columns on
-      // tablets, one on phones.
-      h.div.class("grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6").children(options.projects.map((
-        project,
-        index
-      ) => {
-        const span = spans[index] ?? 2
-        return LinkTile(h, options.hrefOf(project), { flush: true })
+
+  const row = (project: Published.Project, index: number) => {
+    const columns = project.cover === null
+      ? ""
+      : project.featured
+      ? "md:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]"
+      : "md:grid-cols-[minmax(0,1fr)_16rem] lg:grid-cols-[minmax(0,1fr)_22rem]"
+    return h.li
+      .class(`reveal ${rule}`)
+      .children(
+        h.a
+          .attr("href", options.hrefOf(project))
           .attr("aria-label", `${project.title[locale]}: ${t.viewProject}`)
-          .class(`reveal flex flex-col ${spanClass[span] ?? ""}`)
+          .class(`group grid gap-x-10 gap-y-5 py-6 sm:py-8 ${columns}`)
           .children(
+            h.div
+              .class("flex flex-col gap-3")
+              .children(
+                h.p
+                  .class("flex flex-wrap gap-x-3 font-mono text-xs text-subtle")
+                  .children(
+                    h.span.class("text-fg").children(twoDigits(index + 1)),
+                    project.context[locale] === "" ? null : h.span.children(project.context[locale])
+                  ),
+                h.h3
+                  .attr("style", `view-transition-name: title-${project.slug}; view-transition-class: title`)
+                  .class(
+                    `self-start font-medium tracking-tight text-fg underline decoration-transparent decoration-1 underline-offset-[0.2em] transition group-hover:decoration-fg ${
+                      project.featured ? "text-4xl sm:text-5xl" : "text-3xl sm:text-4xl"
+                    }`
+                  )
+                  .children(
+                    project.title[locale],
+                    h.span
+                      .attr("aria-hidden", "true")
+                      .class(
+                        "ml-3 inline-block text-[0.6em] text-subtle no-underline transition group-hover:translate-x-1 group-hover:text-accent"
+                      )
+                      .children("→")
+                  ),
+                h.p.class("reading max-w-prose text-[1.0625rem] leading-[1.5] text-muted").children(
+                  project.summary[locale]
+                ),
+                project.technologies.length === 0
+                  ? null
+                  : TagList(h, project.technologies.slice(0, 5)).class("mt-auto pt-1")
+              ),
             project.cover === null
               ? null
               : h.div
                 // Shared with the project page: the cover morphs into its hero.
                 .attr("style", `view-transition-name: cover-${project.slug}; view-transition-class: cover`)
-                .class(`relative overflow-hidden border-b border-border ${coverClass[span] ?? "aspect-video"}`)
+                .class("aspect-[4/3] overflow-hidden bg-raised")
                 .children(
                   MediaImage(h, { id: project.cover, sizes: options.media, alt: "" })
-                    .class("size-full object-cover transition duration-500 ease-standard group-hover:scale-[1.04]")
-                ),
-            h.div
-              .class("flex flex-1 flex-col gap-3 p-5")
-              .children(
-                h.div
-                  .class("flex items-start justify-between gap-3")
-                  .children(
-                    h.div
-                      .class("flex items-center gap-2.5")
-                      .children(
-                        h.span
-                          .class(
-                            "flex size-8 shrink-0 items-center justify-center rounded-md border border-border bg-raised text-accent"
-                          )
-                          .children(Icon(h, project.icon)),
-                        h.h3
-                          .attr("style", `view-transition-name: title-${project.slug}; view-transition-class: title`)
-                          .class("font-semibold leading-snug text-fg")
-                          .children(project.title[locale])
-                      ),
-                    Icon(h, "arrow-up-right", "size-4 text-subtle transition group-hover:text-accent")
-                  ),
-                h.p.class("text-sm leading-relaxed text-muted").children(project.summary[locale]),
-                h.ul
-                  .class("mt-auto flex flex-wrap gap-1.5 pt-1")
-                  .children(
-                    project.technologies.slice(0, span >= 4 ? 5 : span === 3 ? 4 : 3).map((tech) =>
-                      h.li.children(Tag(h).children(tech))
+                    .class(
+                      "size-full object-cover grayscale transition duration-500 ease-standard group-hover:scale-[1.02] group-hover:grayscale-0"
                     )
-                  )
-              )
+                )
           )
-      }))
+      )
+  }
+
+  return h.section
+    .attr("id", options.id)
+    .attr("aria-labelledby", `${options.id}-title`)
+    .class("scroll-mt-20")
+    .children(
+      SectionHeading(h, { id: options.id, title: options.title, meta: t.projects(projects.length) }),
+      h.ol.class("border-b border-fg").children(projects.map(row))
     )
 }

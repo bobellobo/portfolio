@@ -114,7 +114,7 @@ export const MediaLibrary = Html.component({
                   const snippet = `![${item.name.replace(/\.[^.]+$/, "")}](${mediaUrl(item.id)})`
                   return h.li
                     .key(item.id)
-                    .class("overflow-hidden rounded-tile border border-border bg-surface shadow-tile")
+                    .class("overflow-hidden rounded-tile border border-border bg-surface")
                     .children(
                       h.a
                         .attr("href", mediaUrl(item.id))

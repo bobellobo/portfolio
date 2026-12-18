@@ -4,7 +4,7 @@
  * `restore: false` keeps it out of history.
  */
 import { Icon } from "#components/Icon"
-import { buttonClasses, Prompt } from "#components/primitives"
+import { buttonClasses } from "#components/primitives"
 import { Redacted, Schema } from "effect"
 import { Command, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
@@ -68,18 +68,17 @@ export const LoginScreen = Html.component({
   },
   view: (h, model) =>
     h.div
-      .class("flex min-h-dvh items-center justify-center bg-grid px-4")
+      .class("flex min-h-dvh items-center justify-center px-4")
       .children(
         h.form
           .attr("aria-label", "Sign in")
           .class(
-            "enter flex w-full max-w-sm flex-col gap-5 rounded-tile border border-border bg-surface p-7 shadow-tile"
+            "enter flex w-full max-w-sm flex-col gap-5 border-t border-fg pt-6"
           )
           .on("submit", LoginScreenMessage.SubmittedForm())
           .children(
             h.div.class("flex flex-col gap-2").children(
-              Prompt(h, { path: "~/admin", command: "login", typing: true }),
-              h.h1.class("text-xl font-semibold tracking-tight text-fg").children(
+              h.h1.class("headline text-5xl text-fg").children(
                 h.props.expired ? "Session ended" : "Admin"
               ),
               h.p.class("text-sm text-muted").children(

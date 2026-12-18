@@ -164,7 +164,7 @@ export const MediaField = Html.component({
         ? h.dialog
           .attr("aria-label", `Choose ${label}`)
           .class(
-            "m-auto w-[min(48rem,calc(100vw-2rem))] overflow-hidden rounded-tile border border-border bg-surface p-0 text-fg shadow-glow backdrop:bg-bg/70"
+            "m-auto w-[min(48rem,calc(100vw-2rem))] overflow-hidden border border-fg bg-bg p-0 text-fg backdrop:bg-bg/70"
           )
           .modal(true)
           .on("cancel", MediaFieldMessage.ClosedDialog())

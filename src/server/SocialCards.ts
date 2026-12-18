@@ -7,9 +7,9 @@ import sharp, { type OverlayOptions } from "sharp"
 import { ContentStore } from "./ContentStore.ts"
 // TTF, inlined in the server bundle: the Docker image has no system fonts,
 // and sharp's text renderer reads neither woff nor woff2.
-import sans from "./fonts/Geist-Regular.ttf?inline"
-import sansBold from "./fonts/Geist-SemiBold.ttf?inline"
+import sansBold from "./fonts/Geist-ExtraBold.ttf?inline"
 import mono from "./fonts/GeistMono-Regular.ttf?inline"
+import serif from "./fonts/Newsreader-Regular.ttf?inline"
 import { MediaStore } from "./MediaStore.ts"
 
 export class SocialCardError extends Schema.TaggedError<SocialCardError>()("SocialCardError", {
@@ -18,20 +18,19 @@ export class SocialCardError extends Schema.TaggedError<SocialCardError>()("Soci
 
 // The theme's dark tokens in hex (src/theme.css), as in scripts/favicons.ts.
 const color = {
-  bg: "#0a0b0d",
-  border: "#25262a",
-  fg: "#f1f2f4",
-  muted: "#a2a6ad",
-  subtle: "#6d7178",
-  accent: "#ffa54b"
+  bg: "#000000",
+  fg: "#f4f4f1",
+  muted: "#cfcfcb",
+  subtle: "#8e8e93",
+  accent: "#c6ff00"
 }
 
 const { width, height } = socialCardSize
 const margin = 72
 /** Width of the picture on the right, when there is one. */
-const pictureWidth = 440
+const pictureWidth = 420
 
-const fonts = { sansBold: "Geist Semi-Bold", sans: "Geist", mono: "Geist Mono" }
+const fonts = { sansBold: "Geist Ultra-Bold", mono: "Geist Mono", serif: "Newsreader 36pt" }
 type Font = keyof typeof fonts
 
 const escapeMarkup = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
@@ -62,8 +61,8 @@ export class SocialCardRenderer extends Context.Service<SocialCardRenderer, {
       }
       const files: Record<Font, string> = yield* Effect.all({
         sansBold: write("sans-bold", sansBold),
-        sans: write("sans", sans),
-        mono: write("mono", mono)
+        mono: write("mono", mono),
+        serif: write("serif", serif)
       })
 
       interface TextStyle {
@@ -86,58 +85,81 @@ export class SocialCardRenderer extends Context.Service<SocialCardRenderer, {
         return { input: data, width: info.width, height: info.height }
       }
 
-      /** The largest title that fits its box: long titles shrink instead of running over. */
+      /**
+       * The title in capitals, tight, as on the site's headlines: the largest
+       * size that fits its box, so long titles shrink instead of running over.
+       */
       const drawTitle = async (title: string, width: number) => {
-        const markup = escapeMarkup(truncate(title, 110))
-        for (const size of [76, 64, 54]) {
-          const drawn = await drawText(markup, { font: "sansBold", size, color: color.fg, width })
-          if (drawn.height <= 210) return drawn
+        const words = escapeMarkup(truncate(title, 90).toUpperCase())
+        const at = (size: number) =>
+          drawText(`<span letter_spacing="${Math.round(-0.045 * size * 1024)}" line_height="0.92">${words}</span>`, {
+            font: "sansBold",
+            size,
+            color: color.fg,
+            width
+          })
+        for (const size of [104, 88, 74, 62]) {
+          const drawn = await at(size)
+          if (drawn.height <= 250) return drawn
         }
-        return drawText(markup, { font: "sansBold", size: 44, color: color.fg, width })
+        return at(52)
       }
 
       const draw = async (card: SocialCard, picture: Option.Option<Uint8Array>) => {
         const textWidth = width - margin * 2 - (Option.isSome(picture) ? pictureWidth : 0)
-        const prompt = await drawText(
-          `<span foreground="${color.accent}">&gt;_</span> ${escapeMarkup(truncate(card.prompt, 36))}`,
-          { font: "mono", size: 26, color: color.subtle }
-        )
+        const kicker = await drawText(escapeMarkup(truncate(card.kicker, 40)), {
+          font: "mono",
+          size: 22,
+          color: color.subtle
+        })
         const title = await drawTitle(card.title, textWidth)
         const subtitle = card.subtitle.trim() === "" ? undefined : await drawText(
-          escapeMarkup(truncate(card.subtitle, 130)),
-          { font: "sans", size: 30, color: color.muted, width: textWidth }
+          escapeMarkup(truncate(card.subtitle, 120)),
+          { font: "serif", size: 32, color: color.muted, width: textWidth }
         )
         const host = siteOrigin.replace(/^https?:\/\//, "")
         // The name is the home card's title: not repeated there.
         const signature = await drawText(
           escapeMarkup(card.title === card.name ? host : `${card.name} · ${host}`),
-          { font: "mono", size: 22, color: color.subtle, width: textWidth }
+          { font: "mono", size: 22, color: color.fg, width: textWidth - 28 }
         )
 
-        // The grid of the site's background, and the picture's left edge.
-        const lines = [
-          ...Array.from({ length: Math.ceil(width / 60) }, (_, i) => `M${i * 60 + 0.5} 0V${height}`),
-          ...Array.from({ length: Math.ceil(height / 60) }, (_, i) => `M0 ${i * 60 + 0.5}H${width}`)
-        ].join("")
+        // A rule above the signature, and the accent dot before it.
+        const signatureTop = height - margin - signature.height
+        const ruleTop = signatureTop - 28
         const background = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">
           <rect width="100%" height="100%" fill="${color.bg}"/>
-          <path d="${lines}" stroke="${color.border}" stroke-opacity="0.4"/>
-          <rect y="${height - 8}" width="100%" height="8" fill="${color.accent}"/>
+          <rect x="${margin}" y="${ruleTop}" width="${textWidth}" height="1.5" fill="${color.fg}"/>
+          <circle cx="${margin + 7}" cy="${signatureTop + signature.height / 2}" r="7" fill="${color.accent}"/>
         </svg>`
 
-        const titleTop = margin + prompt.height + 48
+        const titleTop = margin + kicker.height + 36
         const layers: Array<OverlayOptions> = [
-          { input: prompt.input, left: margin, top: margin },
+          { input: kicker.input, left: margin, top: margin },
           { input: title.input, left: margin, top: titleTop },
           ...(subtitle === undefined
             ? []
-            : [{ input: subtitle.input, left: margin, top: titleTop + title.height + 32 }]),
-          { input: signature.input, left: margin, top: height - margin - signature.height }
+            : [{
+              input: subtitle.input,
+              left: margin,
+              // Under the title, unless that would run into the rule: then cut it.
+              top: titleTop + title.height + 28
+            }]),
+          { input: signature.input, left: margin + 28, top: signatureTop }
         ]
+        if (subtitle !== undefined && titleTop + title.height + 28 + subtitle.height > ruleTop - 24) {
+          const room = Math.max(0, ruleTop - 24 - (titleTop + title.height + 28))
+          const cropped = await sharp(subtitle.input)
+            .extract({ left: 0, top: 0, width: subtitle.width, height: Math.max(1, room) })
+            .png()
+            .toBuffer()
+          layers[2] = { ...layers[2]!, input: cropped }
+        }
         if (Option.isSome(picture)) {
           const cropped = await sharp(picture.value)
-            .resize({ width: pictureWidth, height: height - 8, fit: "cover", position: "attention" })
+            .resize({ width: pictureWidth, height, fit: "cover", position: "attention" })
             .flatten({ background: color.bg })
+            .grayscale()
             .png()
             .toBuffer()
           layers.push({ input: cropped, left: width - pictureWidth, top: 0 })

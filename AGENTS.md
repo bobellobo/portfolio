@@ -50,7 +50,7 @@ Layout follows the effect/ui project-structure guide
   The browser side is a plain `fetch` + Schema decode (`layerFetch`): public code never imports
   `ContentApi`/`AdminApi` (`effect/http-api` would add ≈ 50 KB); only the server and the admin chunk do.
 - `src/components/`: components and view functions that use no slice: design-system primitives,
-  `SiteHeader`, `SiteFooter`, `RoleTicker`, status screens, and the home `sections/`.
+  `SiteHeader`, `SiteFooter`, status screens, and the home `sections/`.
 - `src/pages/`: one file per route, folders mirror the URL (`pages/projects/ProjectPage.ts`).
 - `src/App.ts`, `src/routes.ts`, entries: the root. Routes are a typed `Route.union`, locale first.
 - `src/admin/`: the admin, loaded with `Component.lazy` from `App.ts` (its own chunk; never import
@@ -81,41 +81,46 @@ Rendering rules:
 
 ## Design system
 
-- **Tokens** live only in `src/theme.css` (colors, fonts, radii, shadows, light overrides). Components
-  use semantic Tailwind names (`bg-surface`, `text-muted`, `border-border`, `rounded-tile`,
-  `shadow-glow`...), never raw colors or hex values. Custom utilities: `bg-grid`, `text-gradient`, `caret`.
+- **Look**: editorial, not terminal. Black and white, full-width rows separated by rules (no cards,
+  shadows or gradients, radius 0–2px), Geist for titles and interface, Newsreader (serif) for reading
+  text, Geist Mono only for small metadata. One accent, acid green (darker green in light), used
+  rarely: availability dot, focus, link hover. Dark is hybrid A of the redesign, light is C's palette.
+- **Tokens** live only in `src/theme.css` (colors, fonts, radii, light overrides). Components
+  use semantic Tailwind names (`bg-surface`, `text-muted`, `border-border`, `border-fg`, `font-serif`...),
+  never raw colors or hex values. Major rules are `border-fg`, minor ones `border-border`.
+  Custom utilities: `headline` (huge uppercase display type), `reading` (the serif).
 - **Theme**: dark default; the inline script in `index.html` sets `data-theme` on `<html>` before
   paint (saved `localStorage.theme`, else system preference). `data-theme="light"` on any element
   scopes the light theme to it.
 - **Primitives** (`src/components/primitives.ts`): view functions returning builders: `Container`,
-  `BentoGrid`, `Tile`, `LinkTile`, `Prompt`, `SectionHeading`, `Label`, `Tag`, `TagList`, `Kbd`,
-  `StatusDot`, `ButtonLink`, `IconLink`, `TextLink`, `buttonClasses`. External links get
-  `target=_blank rel=noopener noreferrer` automatically.
+  `SectionHeading`, `ColumnLabels`, `Meta`, `Label`, `Tag`, `TagList`, `Kbd`, `StatusDot`, `ButtonLink`,
+  `IconLink`, `TextLink`, `ExternalAware`; class strings `rule`, `hairline`, `textLinkClasses`,
+  `buttonClasses`. External links get `target=_blank rel=noopener noreferrer` automatically.
 - **Icons** (`src/components/Icon.ts`): bundled Lucide subset, inline SVG. Add one by importing it from
   `lucide` and listing it in `icons`. No brand icons (Lucide removed them); unknown names render a
   placeholder.
-- **Markdown** (`src/components/Prose.ts`): renders a parsed `Markdown.Document`. Parse on the server so the
-  parser never ships to the browser. Internal links (`/path`) are printed under the current locale.
+- **Markdown** (`src/components/Prose.ts`): renders a parsed `Markdown.Document` in the serif (`size`,
+  `tone`, `lead` options). Parse on the server so the parser never ships to the browser. Internal links
+  (`/path`) are printed under the current locale.
 - **Workbench**: `src/components/DesignSystem.ts` shows every token and primitive; open
   `/__workbench/DesignSystem/dark` (or `/light`) during `pnpm dev`. Add `*.cases.ts` for new components.
-- **Favicon**: drawn in `scripts/favicons.ts` (theme colors in hex); `pnpm favicons` regenerates
+- **Favicon**: a "T." mark drawn in `scripts/favicons.ts` (theme colors in hex); `pnpm favicons` regenerates
   `src/assets/favicon.svg`, `src/assets/apple-touch-icon.png` and `public/favicon.ico`.
 - Tailwind scans only `src/` and `index.html` (`src/styles.css`); never let it scan `repos/`.
 
 ## Motion and interactions
 
 - **CSS first** (`src/motion.css`): `reveal` (scroll-driven, on view), `enter` (load entrance,
-  stagger with `style="--i: n"`), `typing` (`--chars`; `typing-on-view` + the `TypeOnView` mount types
-  when scrolled into view, as section prompts do), `scroll-progress`, `spotlight`. All are
-  progressive enhancement and disabled under `prefers-reduced-motion`. Prefer them over JS: they
-  can't break hydration.
+  stagger with `style="--i: n"`), `scroll-progress`, `expand` (smooth `<details>`). Quiet on purpose:
+  fades and small rises, no blur, glow or typing. All are progressive enhancement and disabled under
+  `prefers-reduced-motion`. Prefer them over JS: they can't break hydration.
 - **Page transitions**: `App` calls `.viewTransition(types)` on route changes (`transitionOf`:
   `forward` into detail pages, `back` home). Shared elements morph when both pages give them the same
   `view-transition-name` (project covers and titles: `cover-<slug>`, `title-<slug>`). Names must be
   unique on screen.
 - **Browser effects** (`src/components/browser.ts`): Commands (`ToggleTheme`, `CopyText`,
-  `ClickElement`) and Mounts (`SpotlightPointer`, `TrackSections`). Mounts and Commands never run
-  on the server.
+  `ClickElement`, `ScrollIntoView`) and Mounts (`PlaceScroll`, `TrackSections`). Mounts and Commands
+  never run on the server.
 - **Mobile menu** (`MobileMenu.ts`): a sheet below the `md` breakpoint; `SiteHeader` opens it, or the palette, never both.
 - **Command palette** (`CommandPalette.ts`, Ctrl/⌘ K): items are built in
   `App.paletteItems` from the content. Entries are `<a>`; Enter clicks the highlighted one so the
@@ -146,7 +151,8 @@ experiences, projects, skill groups and pages collections. Visitor-facing text i
   them in `MEDIA_DIR` (default `data/media`), and serves them at `/media/<id>.webp`.
 - **Social cards**: `src/domain/SocialCard.ts` says what each page's `og:image` shows,
   `src/server/SocialCards.ts` draws it. Text needs the TTF files in `src/server/fonts/` (inlined in the
-  bundle): the Docker image has no fonts, and `sharp` silently ignores woff/woff2.
+  bundle): the Docker image has no fonts, and `sharp` silently ignores woff/woff2. Use static instances
+  (Geist ExtraBold, Newsreader 36pt Regular), not variable fonts, so the weight is the one you asked for.
 - **Legacy import**: `pnpm content:import ../resume/content --publish` (read-only on the old repo).
 
 ## Admin

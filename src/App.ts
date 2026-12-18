@@ -1,4 +1,3 @@
-import { SpotlightPointer } from "#components/browser"
 import type { PaletteItem } from "#components/CommandPalette"
 import { cvHref } from "#components/sections/Hero"
 import { noindex, shareTags, siteTags, socialImage } from "#components/seo"
@@ -203,8 +202,7 @@ export const App = Html.component({
       }))
 
     return h.div
-      .class("bg-grid flex min-h-dvh flex-col")
-      .onMount(SpotlightPointer({}))
+      .class("flex min-h-dvh flex-col")
       .children(
         SiteHeader(h, {
           props: {

@@ -62,57 +62,55 @@ export const MobileMenu = Html.component({
       const anchor = h.a
         .attr("href", item.href)
         .class(
-          `flex min-h-12 items-center gap-3 rounded-control px-3 text-lg transition active:bg-raised ${
-            current ? "text-accent" : "text-fg"
-          }`
+          "headline flex min-h-14 items-baseline gap-3 py-3 text-4xl leading-none text-fg transition active:text-accent"
         )
         .on("click", MobileMenuMessage.ClickedLink())
       return h.li
-        .class("enter")
+        .class("enter border-b border-border")
         .attr("style", `--i: ${index}`)
         .children(
           (current ? anchor.attr("aria-current", "location") : anchor).children(
-            h.span.attr("aria-hidden", "true").class("font-mono text-xs text-subtle").children("./"),
+            h.span
+              .attr("aria-hidden", "true")
+              .class(`font-mono text-xs font-normal tracking-normal ${current ? "text-accent" : "text-subtle"}`)
+              .children(String(index + 1).padStart(2, "0")),
             item.label
           )
         )
     }
     const action =
-      "flex min-h-12 items-center justify-center gap-2 rounded-control border border-border bg-raised px-3 text-sm text-muted transition active:border-accent active:text-fg"
+      "flex min-h-12 items-center justify-center gap-2 rounded-control border border-fg px-3 text-sm text-fg transition active:bg-fg active:text-bg"
 
     return h.dialog
       .attr("aria-label", t.menu)
       .class(
-        "m-0 max-h-dvh w-full max-w-none overflow-y-auto border-b border-border bg-surface p-0 text-fg shadow-glow"
+        "m-0 max-h-dvh w-full max-w-none overflow-y-auto border-b border-fg bg-bg p-0 text-fg"
       )
       .modal(true)
       .on("cancel", MobileMenuMessage.CancelledDialog())
       .children(
         h.div
-          .class("flex h-14 items-center justify-between border-b border-border/60 pr-4 pl-7 sm:pr-6 sm:pl-9")
+          .class("flex h-16 items-center justify-between border-b border-fg pr-3 pl-5 sm:pr-8 sm:pl-10")
           .children(
-            h.span.class("font-mono text-sm text-muted").children(
-              h.span.class("text-accent").children("~"),
-              `/${locale} $ ls`
-            ),
+            h.span.class("font-mono text-xs uppercase text-subtle").children(t.menu),
             h.button
               .attr("type", "button")
               .attr("aria-label", t.close)
-              .class("inline-flex size-11 items-center justify-center rounded-control text-muted active:bg-raised")
+              .class("inline-flex size-11 items-center justify-center text-fg active:text-accent")
               .on("click", MobileMenuMessage.ClickedClose())
               .children(Icon(h, "x", "size-5"))
           ),
         h.nav
           .attr("aria-label", t.nav)
-          .class("px-4 py-3 sm:px-6")
+          .class("px-5 py-2 sm:px-10")
           .children(
             h.ul.children([{ id: "/", href: homeHref, label: t.home }, ...sections].map(link)),
             pages.length === 0 ? null : h.ul
-              .class("mt-2 border-t border-border/60 pt-2")
+              .class("mt-6")
               .children(pages.map((item, index) => link(item, sections.length + 1 + index)))
           ),
         h.div
-          .class("grid grid-cols-2 gap-2 border-t border-border/60 px-4 py-4 sm:px-6")
+          .class("grid grid-cols-2 gap-2 px-5 py-6 sm:px-10")
           .children(
             h.button
               .attr("type", "button")

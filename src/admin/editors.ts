@@ -311,14 +311,14 @@ export const SectionsEditor = <M>(
         return h.li
           .key(`${index}`)
           .class(
-            `rounded-tile border border-border bg-surface shadow-tile transition ${section.visible ? "" : "opacity-60"}`
+            `rounded-tile border border-border bg-surface transition ${section.visible ? "" : "opacity-60"}`
           )
           .children(
             h.header
               .class("flex items-center gap-3 border-b border-border px-4 py-2.5")
               .children(
                 h.span.class("font-mono text-xs text-subtle").children(String(index + 1).padStart(2, "0")),
-                Icon(h, kind.icon, "size-4 text-accent"),
+                Icon(h, kind.icon, "size-4 text-fg"),
                 h.span.class("text-sm font-medium text-fg").children(
                   section._tag === "Hero" ? "Hero" : titleOf(section.title, kind.label)
                 ),
@@ -421,7 +421,7 @@ export const CollectionList = <M, A>(
         h.button
           .attr("type", "button")
           .class(
-            "inline-flex items-center gap-2 rounded-control bg-accent px-3.5 py-2 text-sm font-medium text-accent-fg hover:brightness-110"
+            "inline-flex items-center gap-2 rounded-control border border-fg bg-fg px-3.5 py-2 text-sm font-medium text-bg transition hover:border-accent hover:bg-accent hover:text-accent-fg"
           )
           .on("click", options.onAdd)
           .children(Icon(h, "plus"), options.addLabel)
@@ -431,7 +431,7 @@ export const CollectionList = <M, A>(
           "Nothing here yet."
         )
         : h.ol
-          .class("divide-y divide-border overflow-visible rounded-tile border border-border bg-surface shadow-tile")
+          .class("divide-y divide-border overflow-visible rounded-tile border border-border bg-surface")
           .children(items.map((item, index) =>
             h.li
               .key(String(index))
@@ -441,7 +441,7 @@ export const CollectionList = <M, A>(
               .children(
                 h.span
                   .class(
-                    "inline-flex size-9 shrink-0 items-center justify-center rounded-control border border-border bg-raised text-accent"
+                    "inline-flex size-9 shrink-0 items-center justify-center rounded-control border border-border text-fg"
                   )
                   .children(Icon(h, options.icon(item), "size-4")),
                 h.a

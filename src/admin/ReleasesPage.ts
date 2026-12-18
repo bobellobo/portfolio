@@ -90,7 +90,7 @@ export const ReleasesPage = Html.component({
                   "Nothing published yet."
                 )
               : h.ol
-                .class("divide-y divide-border rounded-tile border border-border bg-surface shadow-tile")
+                .class("divide-y divide-border rounded-tile border border-border bg-surface")
                 .children(releases.map((release, index) =>
                   h.li
                     .key(String(release.id))
@@ -130,7 +130,7 @@ export const ReleasesPage = Html.component({
                           ),
                         h.div
                           .class(
-                            "absolute top-full right-0 z-20 mt-1 flex w-72 flex-col gap-2 rounded-control border border-border bg-surface p-3 shadow-tile"
+                            "absolute top-full right-0 z-20 mt-1 flex w-72 flex-col gap-2 rounded-control border border-fg bg-bg p-3"
                           )
                           .children(
                             h.p.class("text-xs text-muted").children(
@@ -141,7 +141,7 @@ export const ReleasesPage = Html.component({
                             h.button
                               .attr("type", "button")
                               .class(
-                                "self-end rounded-md bg-accent px-2.5 py-1 text-xs font-medium text-accent-fg hover:brightness-110"
+                                "self-end rounded-control bg-fg px-2.5 py-1 text-xs font-medium text-bg transition hover:bg-accent hover:text-accent-fg"
                               )
                               .attr("data-popup-close", "")
                               .disabled(model.restoring !== null)

@@ -25,10 +25,10 @@ const Hint = <M>(h: Html.H<M>, hint: string | undefined) =>
 /** A titled group of fields. */
 export const Panel = <M>(h: Html.H<M>, title: string, description?: string) =>
   h.section
-    .class("rounded-tile border border-border bg-surface p-5 shadow-tile")
+    .class("rounded-tile border border-border bg-surface p-5")
     .forward((body) =>
       h.section
-        .class("rounded-tile border border-border bg-surface shadow-tile")
+        .class("rounded-tile border border-border bg-surface")
         .children(
           h.header
             .class("border-b border-border px-5 py-3")
@@ -36,7 +36,7 @@ export const Panel = <M>(h: Html.H<M>, title: string, description?: string) =>
               h.h2.class("text-sm font-semibold text-fg").children(title),
               description === undefined ? null : h.p.class("mt-0.5 text-xs text-subtle").children(description)
             ),
-          body.class("flex flex-col gap-5 rounded-none border-0 bg-transparent p-5 shadow-none")
+          body.class("flex flex-col gap-5 rounded-none border-0 bg-transparent p-5")
         )
     )
 
@@ -251,7 +251,7 @@ export const RemoveButton = <M>(h: Html.H<M>, options: { readonly name: string; 
         .children(Icon(h, "trash-2")),
       h.div
         .class(
-          "absolute top-full right-0 z-20 mt-1 flex w-max items-center gap-2 rounded-control border border-border bg-surface p-2 shadow-tile"
+          "absolute top-full right-0 z-20 mt-1 flex w-max items-center gap-2 rounded-control border border-fg bg-bg p-2"
         )
         .children(
           h.span.class("text-xs text-muted").children(`Remove ${options.name}?`),

@@ -1,5 +1,6 @@
 /*
- * Motion: scroll-driven effects, entrances, page transitions, spotlight.
+ * Motion: scroll-driven effects, entrances, page transitions. Quiet on
+ * purpose: things fade and settle, nothing glows or types.
  * Everything here is progressive enhancement: without support (or with
  * `prefers-reduced-motion`), content is simply static and visible.
  */
@@ -19,7 +20,7 @@
 }
 
 /* ---------------------------------------------------------------------------
- * Scroll progress: a thin accent bar under the header, driven by the page
+ * Scroll progress: a thin accent line under the header, driven by the page
  * scroll position. Hidden where scroll timelines aren't supported.
  * ------------------------------------------------------------------------- */
 
@@ -60,11 +61,7 @@
 @keyframes reveal-up {
   from {
     opacity: 0;
-    transform: translateY(3.5rem) scale(0.96);
-    filter: blur(6px);
-  }
-  60% {
-    filter: blur(0);
+    transform: translateY(2rem);
   }
 }
 
@@ -84,80 +81,6 @@
   from {
     opacity: 0;
     transform: translateY(1rem);
-    filter: blur(6px);
-  }
-}
-
-/* ---------------------------------------------------------------------------
- * Typing: text types itself out, one character at a time. Set `--chars` to
- * the text length (in `ch`, monospace fonts only).
- * ------------------------------------------------------------------------- */
-
-@utility typing {
-  display: inline-block;
-  overflow: hidden;
-  white-space: nowrap;
-  vertical-align: bottom;
-
-  @media (prefers-reduced-motion: no-preference) {
-    width: 0;
-    animation: type-in calc(var(--chars, 8) * 55ms) steps(var(--chars, 8), end) 400ms forwards;
-  }
-}
-
-/* The same, started when the element scrolls into view (the TypeOnView
-   mount sets `data-typing`). Without the mount, the text just shows. */
-@utility typing-on-view {
-  display: inline-block;
-  overflow: hidden;
-  white-space: nowrap;
-  vertical-align: bottom;
-
-  @media (prefers-reduced-motion: no-preference) {
-    &[data-typing="waiting"] {
-      width: 0;
-    }
-    &[data-typing="run"] {
-      width: 0;
-      animation: type-in calc(var(--chars, 8) * 55ms) steps(var(--chars, 8), end) 150ms forwards;
-    }
-  }
-}
-
-@keyframes type-in {
-  to {
-    width: calc(var(--chars, 8) * 1ch);
-  }
-}
-
-/* ---------------------------------------------------------------------------
- * Spotlight: a soft glow that follows the pointer inside a tile. The
- * SpotlightPointer mount sets `--mx` / `--my` on the hovered
- * `[data-spotlight]` element.
- * ------------------------------------------------------------------------- */
-
-@utility spotlight {
-  /* The glow is painted above the tile's background and below its content. */
-  isolation: isolate;
-
-  &::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    pointer-events: none;
-    border-radius: inherit;
-    opacity: 0;
-    transition: opacity 300ms var(--ease-standard);
-    background: radial-gradient(
-      420px circle at var(--mx, 50%) var(--my, 50%),
-      color-mix(in oklch, var(--color-accent) 11%, transparent),
-      transparent 60%
-    );
-  }
-
-  &:hover::before {
-    opacity: 1;
   }
 }
 
@@ -259,8 +182,7 @@
  * ------------------------------------------------------------------------- */
 
 dialog::backdrop {
-  background: color-mix(in oklch, var(--color-bg) 70%, transparent);
-  backdrop-filter: blur(6px);
+  background: color-mix(in oklch, var(--color-bg) 85%, transparent);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -275,7 +197,7 @@ dialog::backdrop {
 @keyframes dialog-in {
   from {
     opacity: 0;
-    transform: translateY(-0.5rem) scale(0.98);
+    transform: translateY(-0.5rem);
   }
 }
 @keyframes fade-in {
@@ -312,48 +234,5 @@ dialog::backdrop {
   }
   & > summary::-webkit-details-marker {
     display: none;
-  }
-}
-
-/* ---------------------------------------------------------------------------
- * Experience as a git graph: the line draws itself as the section scrolls
- * through the viewport, and each commit lights up as it crosses the middle.
- * ------------------------------------------------------------------------- */
-
-@utility graph-fill {
-  transform-origin: 50% 0;
-
-  @supports (animation-timeline: view()) {
-    @media (prefers-reduced-motion: no-preference) {
-      transform: scaleY(0);
-      animation: draw-y linear both;
-      animation-timeline: --graph;
-      animation-range: entry 40% exit 40%;
-    }
-  }
-}
-
-@keyframes draw-y {
-  to {
-    transform: scaleY(1);
-  }
-}
-
-@utility graph-commit {
-  @supports (animation-timeline: view()) {
-    @media (prefers-reduced-motion: no-preference) {
-      animation: commit-on linear both;
-      animation-timeline: view();
-      animation-range: cover 40% cover 50%;
-    }
-  }
-}
-
-@keyframes commit-on {
-  from {
-    background-color: var(--color-bg);
-    border-color: var(--color-border-strong);
-    box-shadow: none;
-    scale: 0.8;
   }
 }

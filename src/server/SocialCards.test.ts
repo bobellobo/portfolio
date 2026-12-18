@@ -6,7 +6,7 @@ import { SocialCardRenderer, truncate } from "./SocialCards.ts"
 
 const card = {
   path: "/social/fr/projects/x.jpg",
-  prompt: "~/projects/x",
+  kicker: "Projet",
   title: "Étude d'impact <musique & émotion>",
   subtitle: "Un résumé. ".repeat(40),
   name: "Ada",

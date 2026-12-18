@@ -42,7 +42,7 @@ export const HomePage = Html.component({
         const projects = visible.find((section) => section._tag === "Projects")
         // Home keeps the restored position unless a #section is asked for.
         return Container(h)
-          .class("flex flex-col gap-20 sm:gap-28")
+          .class("flex flex-col gap-24 sm:gap-36")
           .onMount(PlaceScroll({ top: false }))
           .children(visible.map((section) => {
             switch (section._tag) {

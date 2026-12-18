@@ -88,7 +88,7 @@ export const IconPicker = Html.component({
           .children(
             h.span
               .class(
-                "inline-flex size-7 shrink-0 items-center justify-center rounded-md border border-border bg-raised text-accent"
+                "inline-flex size-7 shrink-0 items-center justify-center rounded-control border border-border text-fg"
               )
               .children(value === null ? Icon(h, "x", "size-3.5 text-subtle") : Icon(h, value, "size-4")),
             h.span.class(`flex-1 truncate font-mono ${value === null ? "text-subtle" : "text-fg"}`).children(
@@ -105,7 +105,7 @@ export const IconPicker = Html.component({
           ? h.dialog
             .attr("aria-label", `Choose ${label}`)
             .class(
-              "m-auto w-[min(40rem,calc(100vw-2rem))] overflow-hidden rounded-tile border border-border bg-surface p-0 text-fg shadow-glow backdrop:bg-bg/70"
+              "m-auto w-[min(40rem,calc(100vw-2rem))] overflow-hidden border border-fg bg-bg p-0 text-fg backdrop:bg-bg/70"
             )
             .modal(true)
             .on("cancel", IconPickerMessage.ClosedDialog())

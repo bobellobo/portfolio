@@ -7,14 +7,15 @@ import { Hash } from "effect"
 import type { Text } from "./Content.ts"
 import type { Locale } from "./Locale.ts"
 import type { MediaId } from "./Media.ts"
+import { uiText } from "./UiText.ts"
 
 export const socialCardSize = { width: 1200, height: 630 }
 
 export interface SocialCard {
   /** Where the image is served, without its version. */
   readonly path: string
-  /** The terminal prompt above the title: `~/projects/x`. */
-  readonly prompt: string
+  /** The small mono line above the title: "Project", "Portfolio". */
+  readonly kicker: string
   readonly title: string
   readonly subtitle: string
   /** The site owner's name, at the bottom. */
@@ -41,7 +42,7 @@ export interface CardPage {
 
 export const homeCard = ({ profile }: CardContent, locale: Locale): SocialCard => ({
   path: `/social/${locale}/home.jpg`,
-  prompt: "~",
+  kicker: "Portfolio",
   title: profile.name,
   subtitle: profile.headline[locale],
   name: profile.name,
@@ -50,7 +51,7 @@ export const homeCard = ({ profile }: CardContent, locale: Locale): SocialCard =
 
 export const projectCard = ({ profile }: CardContent, project: CardProject, locale: Locale): SocialCard => ({
   path: `/social/${locale}/projects/${project.slug}.jpg`,
-  prompt: `~/projects/${project.slug}`,
+  kicker: uiText(locale).project,
   title: project.title[locale],
   subtitle: project.summary[locale],
   name: profile.name,
@@ -59,7 +60,7 @@ export const projectCard = ({ profile }: CardContent, project: CardProject, loca
 
 export const pageCard = ({ profile }: CardContent, page: CardPage, locale: Locale): SocialCard => ({
   path: `/social/${locale}/pages/${page.slug}.jpg`,
-  prompt: `~/${page.slug}`,
+  kicker: "Page",
   title: page.title[locale],
   subtitle: profile.headline[locale],
   name: profile.name,
@@ -78,6 +79,6 @@ export const socialCards = (content: CardContent, locale: Locale): ReadonlyArray
  * preview image per URL, so an edited title or cover needs a new one.
  */
 export const socialCardHref = (card: SocialCard): string => {
-  const version = Hash.string(JSON.stringify([card.prompt, card.title, card.subtitle, card.name, card.image]))
+  const version = Hash.string(JSON.stringify([card.kicker, card.title, card.subtitle, card.name, card.image]))
   return `${card.path}?v=${(version >>> 0).toString(36)}`
 }

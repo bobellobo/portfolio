@@ -18,8 +18,11 @@ export const SiteHeaderMessage = UiSchema.TaggedEnum({
   ScrolledToSection: { id: Schema.String }
 })
 
-const initials = (name: string) =>
-  name.split(/\s+/).filter((part) => part !== "").map((part) => part[0]!.toUpperCase()).slice(0, 2).join("")
+/** "Titouan Guedon" → "T. Guedon": the masthead. */
+export const shortName = (name: string) => {
+  const [first, ...rest] = name.split(/\s+/).filter((part) => part !== "")
+  return first === undefined ? "" : rest.length === 0 ? first : `${first[0]!}. ${rest.join(" ")}`
+}
 
 export const SiteHeader = Html.component({
   name: "SiteHeader",
@@ -59,42 +62,31 @@ export const SiteHeader = Html.component({
     const { locale, name, homeHref, alternateHref, nav, pages, cvHref, trackSections, palette } = h.props
     const t = uiText(locale)
     const other: Locale = locale === "en" ? "fr" : "en"
-    const navList = h.ul.class("flex items-center gap-1")
+    const navList = h.ul.class("flex h-full items-center gap-7")
     return h.header
       .attr("style", "view-transition-name: site-header")
-      .class("sticky top-0 z-40 border-b border-border/60 bg-bg/75 backdrop-blur-md")
+      .class("sticky top-0 z-40 border-b border-fg bg-bg/90 backdrop-blur-sm")
       .children(
         h.a
           .attr("href", "#main")
           .class(
-            "sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-3 focus:rounded-control focus:bg-accent focus:px-3 focus:py-1.5 focus:text-accent-fg"
+            "sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-3 focus:bg-accent focus:px-3 focus:py-1.5 focus:text-accent-fg"
           )
           .children(t.skipToContent),
         // Reading progress along the header's bottom edge (scroll-driven CSS).
         h.div
           .attr("aria-hidden", "true")
-          .class(
-            "scroll-progress pointer-events-none absolute inset-x-0 -bottom-px h-[3px] bg-gradient-to-r from-accent via-accent to-accent-2 shadow-[0_0_12px_var(--color-accent)]"
-          ),
+          .class("scroll-progress pointer-events-none absolute inset-x-0 -bottom-px h-0.5 bg-accent"),
         Container(h)
-          .class("flex h-14 items-center gap-4")
+          .class("flex h-16 items-center gap-6")
           .children(
             h.a
               .attr("href", homeHref)
-              .class("group flex items-center gap-2.5 font-mono text-sm")
-              .children(
-                h.span
-                  .class(
-                    "flex size-7 items-center justify-center rounded-md border border-border bg-raised text-xs font-semibold text-fg transition group-hover:border-accent group-hover:text-accent"
-                  )
-                  .children(initials(name)),
-                h.span
-                  .class("hidden text-muted sm:inline")
-                  .children(h.span.class("text-accent").children("~"), `/${locale}`)
-              ),
+              .class("headline text-[0.95rem] tracking-[-0.01em] text-fg transition hover:text-accent")
+              .children(shortName(name)),
             h.nav
               .attr("aria-label", t.nav)
-              .class("ml-auto hidden md:block")
+              .class("ml-auto hidden self-stretch md:block")
               .children(
                 (trackSections
                   ? navList.onMount(
@@ -107,19 +99,19 @@ export const SiteHeader = Html.component({
                     const link = h.a
                       .attr("href", item.href)
                       .class(
-                        `relative rounded-control px-3 py-1.5 text-sm transition hover:bg-raised hover:text-fg ${
-                          active ? "text-fg" : "text-muted"
+                        `relative flex h-full items-center text-[0.95rem] transition hover:text-fg ${
+                          active ? "text-fg" : "text-subtle"
                         }`
                       )
-                    return h.li.children(
+                    return h.li.class("h-full").children(
                       (active ? link.attr("aria-current", "location") : link).children(
                         item.label,
-                        // Underline that slides between links as sections change.
+                        // A thick rule under the active link, sliding between links as sections change.
                         active
                           ? h.span
                             .attr("aria-hidden", "true")
                             .attr("style", "view-transition-name: nav-indicator")
-                            .class("absolute inset-x-3 -bottom-[0.6rem] h-px bg-accent shadow-glow")
+                            .class("absolute inset-x-0 -bottom-px h-[3px] bg-fg")
                           : null
                       )
                     )
@@ -128,38 +120,34 @@ export const SiteHeader = Html.component({
             h.div
               .class("ml-auto flex items-center gap-1 md:ml-2")
               .children(
-                // The palette: a search pill on wide screens, an icon on tablets.
+                // The palette: words on wide screens, an icon on tablets.
                 // Phones get the menu, which links to it.
                 h.button
                   .attr("type", "button")
                   .attr("aria-label", t.openPalette)
                   .attr("aria-haspopup", "dialog")
                   .class(
-                    "hidden h-9 items-center gap-2 rounded-control border border-border bg-surface/60 pr-1.5 pl-3 text-sm text-subtle transition hover:border-border-strong hover:text-muted lg:inline-flex"
+                    "hidden h-9 items-center gap-2 px-2 text-[0.95rem] text-subtle transition hover:text-fg lg:inline-flex"
                   )
                   .on("click", SiteHeaderMessage.RequestedPalette())
-                  .children(
-                    Icon(h, "search", "size-3.5"),
-                    t.search,
-                    h.span.class("ml-3").children(Kbd(h).children("Ctrl K"))
-                  ),
+                  .children(t.search, Kbd(h).children("Ctrl K")),
                 h.a
                   .attr("href", alternateHref)
                   .attr("hreflang", other)
                   .attr("lang", other)
                   .attr("title", t.switchLanguage)
                   .attr("aria-label", t.switchLanguage)
-                  .class(
-                    "inline-flex h-9 items-center rounded-control px-2.5 font-mono text-xs uppercase text-muted transition hover:bg-raised hover:text-fg"
-                  )
-                  .children(other),
+                  .class("group/lang inline-flex h-9 items-center gap-1 px-2 font-mono text-xs uppercase text-subtle")
+                  .children(
+                    h.span.attr("aria-hidden", "true").class("text-fg").children(locale),
+                    h.span.attr("aria-hidden", "true").children("/"),
+                    h.span.attr("aria-hidden", "true").class("transition group-hover/lang:text-accent").children(other)
+                  ),
                 h.button
                   .attr("type", "button")
                   .attr("aria-label", t.toggleTheme)
                   .attr("title", t.toggleTheme)
-                  .class(
-                    "inline-flex size-9 items-center justify-center rounded-control text-muted transition hover:bg-raised hover:text-fg"
-                  )
+                  .class("inline-flex size-9 items-center justify-center text-subtle transition hover:text-fg")
                   .on("click", SiteHeaderMessage.ClickedThemeToggle())
                   .children(
                     // Both icons render; CSS shows the one for the current theme, so the
@@ -172,7 +160,7 @@ export const SiteHeader = Html.component({
                   .attr("aria-label", t.openPalette)
                   .attr("aria-haspopup", "dialog")
                   .class(
-                    "hidden size-9 items-center justify-center rounded-control text-muted transition hover:bg-raised hover:text-fg md:inline-flex lg:hidden"
+                    "hidden size-9 items-center justify-center text-subtle transition hover:text-fg md:inline-flex lg:hidden"
                   )
                   .on("click", SiteHeaderMessage.RequestedPalette())
                   .children(Icon(h, "search", "size-4")),
@@ -180,11 +168,9 @@ export const SiteHeader = Html.component({
                   .attr("type", "button")
                   .attr("aria-label", t.openMenu)
                   .attr("aria-haspopup", "dialog")
-                  .class(
-                    "inline-flex size-9 items-center justify-center rounded-control text-muted transition hover:bg-raised hover:text-fg md:hidden"
-                  )
+                  .class("inline-flex size-9 items-center justify-center text-fg md:hidden")
                   .on("click", SiteHeaderMessage.RequestedMenu())
-                  .children(Icon(h, "menu", "size-4"))
+                  .children(Icon(h, "menu", "size-5"))
               )
           ),
         model.paletteOpen

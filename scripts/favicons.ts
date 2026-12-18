@@ -1,5 +1,5 @@
-// Draws the site's icon, a terminal prompt `>_` in the accent color on the
-// raised surface, and writes every file browsers ask for:
+// Draws the site's icon, the masthead's initial: a heavy "T" and a full stop
+// in the accent color, on black. Writes every file browsers ask for:
 //
 //   src/assets/favicon.svg            the tab icon (linked from index.html, fingerprinted by Vite)
 //   src/assets/apple-touch-icon.png   home screen icon (180 px, opaque: iOS rounds it itself)
@@ -7,24 +7,25 @@
 //
 //   pnpm favicons
 //
-// Colors are the theme's dark tokens in hex (src/theme.css: raised, border,
-// accent): an icon can't read CSS variables, and some renderers lack oklch.
+// Colors are the theme's dark tokens (src/theme.css: bg, fg, accent): an icon
+// can't read CSS variables. The letter is drawn as shapes: no font needed.
 import { mkdirSync, writeFileSync } from "node:fs"
 import sharp from "sharp"
 
-const raised = "#17181b"
-const border = "#25262a"
-const accent = "#ffa54b"
+const bg = "#000000"
+const fg = "#f4f4f1"
+const accent = "#c6ff00"
 
-/** The mark on a 64 × 64 grid. `tile`: rounded with a border (tab), or full bleed (home screen). */
+/** The mark on a 64 × 64 grid. `tile`: slightly rounded (tab), or full bleed (home screen). */
 const svg = (tile: boolean) =>
   [
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">`,
-    tile
-      ? `<rect x="1" y="1" width="62" height="62" rx="14" fill="${raised}" stroke="${border}" stroke-width="2"/>`
-      : `<rect width="64" height="64" fill="${raised}"/>`,
-    `<path d="M17 20 31 32 17 44" fill="none" stroke="${accent}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>`,
-    `<rect x="35" y="39" width="14" height="6" rx="2" fill="${accent}"/>`,
+    tile ? `<rect width="64" height="64" rx="6" fill="${bg}"/>` : `<rect width="64" height="64" fill="${bg}"/>`,
+    // "T": the bar, then the stem.
+    `<rect x="9" y="12" width="36" height="10" fill="${fg}"/>`,
+    `<rect x="22" y="12" width="10" height="40" fill="${fg}"/>`,
+    // "."
+    `<rect x="42" y="42" width="10" height="10" fill="${accent}"/>`,
     `</svg>`,
     ``
   ].join("\n")

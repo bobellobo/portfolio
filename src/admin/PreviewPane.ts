@@ -88,7 +88,7 @@ export const PreviewPane = Html.component({
     const key = AppRoute.printPath(route)
     const content = AsyncResult.isSuccess(h.queries.content) ? h.queries.content.value : undefined
     return h.div
-      .class("bg-grid flex min-h-dvh flex-col")
+      .class("flex min-h-dvh flex-col")
       .onMount(PreviewLinks({}).pipe(Mount.map((href) => PreviewPaneMessage.ClickedLink({ href }))))
       .children(
         h.main.class("flex-1").children(

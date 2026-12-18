@@ -6,20 +6,21 @@ import { Schema } from "effect"
 import { Html, Markdown } from "effect/ui/html"
 import { Icon, iconNames } from "./Icon.ts"
 import {
-  BentoGrid,
   buttonClasses,
   ButtonLink,
+  ColumnLabels,
+  Container,
+  hairline,
   IconLink,
   Kbd,
   Label,
-  LinkTile,
-  Prompt,
+  Meta,
+  rule,
   SectionHeading,
   StatusDot,
   Tag,
   TagList,
-  TextLink,
-  Tile
+  TextLink
 } from "./primitives.ts"
 import { Prose } from "./Prose.ts"
 
@@ -33,7 +34,6 @@ const swatches = [
   "muted",
   "subtle",
   "accent",
-  "accent-2",
   "success",
   "warning",
   "danger"
@@ -55,93 +55,72 @@ export const DesignSystem = Html.component({
   view: (h, props) =>
     h.div
       .attr("data-theme", props.theme)
-      .class("bg-grid min-h-dvh bg-bg p-6 text-fg sm:p-10")
+      .class("min-h-dvh bg-bg py-10 text-fg")
       .children(
-        h.div
-          .class("mx-auto flex max-w-6xl flex-col gap-12")
+        Container(h)
+          .class("flex flex-col gap-20")
           .children(
             // Title
             h.header
-              .class("flex flex-col gap-2")
+              .class("flex flex-col gap-4 border-b border-fg pb-8")
               .children(
-                Prompt(h, { path: "~/design", command: "cat tokens.css" }),
-                h.h1
-                  .class("caret text-4xl font-semibold tracking-tight sm:text-5xl")
-                  .children("Design system"),
-                h.p.class("text-muted").children(`Theme: ${props.theme}. Every value comes from src/theme.css.`)
+                Meta(h).children(`Theme: ${props.theme} · every value comes from src/theme.css`),
+                h.h1.class("headline text-[clamp(3.5rem,11vw,9rem)]").children("Design system")
               ),
             // Colors
             h.section.children(
-              SectionHeading(h, { id: "colors", title: "Colors" }),
+              SectionHeading(h, { id: "colors", title: "Colors", meta: `${swatches.length} tokens` }),
               h.ul
-                .class("grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7")
+                .class("grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-6")
                 .children(swatches.map((name) =>
                   h.li
                     .class("flex flex-col gap-2")
                     .children(
-                      h.div.class("h-14 rounded-control border border-border").attr(
-                        "style",
-                        `background-color: var(--color-${name})`
-                      ),
-                      h.code.class("font-mono text-xs text-muted").children(name)
+                      h.div.class("h-16 border border-border").attr("style", `background-color: var(--color-${name})`),
+                      h.code.class("font-mono text-xs text-subtle").children(name)
                     )
                 ))
             ),
             // Typography
             h.section.children(
-              SectionHeading(h, { id: "type", title: "Typography" }),
+              SectionHeading(h, { id: "type", title: "Type", meta: "Geist · Newsreader · Geist Mono" }),
               h.div
-                .class("flex flex-col gap-3")
+                .class(`${rule} flex flex-col gap-6 pt-6`)
                 .children(
-                  h.p.class("text-5xl font-semibold tracking-tight").children("Display / 5xl semibold"),
-                  h.p.class("text-gradient text-3xl font-semibold tracking-tight").children("Gradient headline"),
-                  h.p.class("text-xl text-fg").children("Lead text / xl"),
-                  h.p.class("text-muted").children("Body text in muted. The quick brown fox jumps over the lazy dog."),
-                  h.p.class("font-mono text-sm text-subtle").children("const mono = \"Geist Mono\" // subtle"),
+                  h.p.class("headline text-7xl").children("Headline 800"),
+                  h.p.class("text-4xl font-medium tracking-tight").children("Title / 4xl medium"),
+                  h.p.class("reading max-w-prose text-2xl text-fg").children(
+                    "Reading text in the serif. Je navigue entre les aspects techniques et fonctionnels d'un projet."
+                  ),
+                  h.p.class("text-sm text-muted").children(
+                    "Interface text / sm. The quick brown fox jumps over the lazy dog."
+                  ),
+                  Meta(h).children("09.2022 — 08.2023 · /Bordeaux · mono metadata"),
                   Label(h).children("Label")
                 )
             ),
-            // Bento
+            // Rows
             h.section.children(
-              SectionHeading(h, { id: "bento", title: "Bento tiles" }),
-              BentoGrid(h).children(
-                Tile(h)
-                  .class("sm:col-span-4 sm:row-span-2")
-                  .children(
-                    Prompt(h, { path: "~", command: "whoami" }),
-                    h.p.class("mt-3 text-3xl font-semibold tracking-tight").children("A wide tile"),
-                    h.p.class("mt-2 max-w-md text-muted").children(
-                      "Tiles span columns and rows of a 6-column grid. This one spans 4 columns and 2 rows."
-                    )
-                  ),
-                Tile(h)
-                  .class("sm:col-span-2")
-                  .children(
-                    Label(h).children("Location"),
-                    h.p.class("mt-2 flex items-center gap-2 text-fg").children(Icon(h, "map-pin"), "Catania, Italy")
-                  ),
-                LinkTile(h, "#bento")
-                  .class("sm:col-span-2")
-                  .children(
-                    h.div
-                      .class("flex items-start justify-between")
-                      .children(
-                        Label(h).children("Interactive"),
-                        Icon(h, "arrow-up-right", "size-4 text-subtle transition group-hover:text-accent")
+              SectionHeading(h, { id: "rows", title: "Rows", meta: "rules, not cards" }),
+              ColumnLabels(h, "grid-cols-[9rem_minmax(0,1fr)_minmax(0,2fr)] gap-x-8", ["Period", "Position", "Note"]),
+              h.ol
+                .class("border-b border-fg")
+                .children([1, 2].map((n) =>
+                  h.li
+                    .class(`${rule} grid gap-4 py-6 md:grid-cols-[9rem_minmax(0,1fr)_minmax(0,2fr)] md:gap-x-8`)
+                    .children(
+                      Meta(h).class("text-fg").children(`0${n}.2024 — 0${n}.2026`),
+                      h.div.children(
+                        h.h3.class("text-xl font-medium tracking-tight").children("Company"),
+                        h.p.class("text-sm text-subtle").children("Role")
                       ),
-                    h.p.class("mt-2 text-fg").children("Hover me")
-                  ),
-                Tile(h)
-                  .class("sm:col-span-3")
-                  .children(
-                    h.div
-                      .class("flex items-center gap-2")
-                      .children(StatusDot(h), h.span.class("text-sm text-muted").children("Open to opportunities"))
-                  ),
-                Tile(h)
-                  .class("sm:col-span-3")
-                  .children(TagList(h, ["TypeScript", "Effect", "Node.js", "SQLite", "Tailwind"]))
-              )
+                      h.div.class("flex flex-col gap-3").children(
+                        h.p.class("reading text-[1.0625rem] text-muted").children("A note in the serif, then tags."),
+                        TagList(h, ["TypeScript", "Effect", "Node.js"]),
+                        h.p.class(`${hairline} pt-2 text-sm text-muted`).children("A minor rule inside a row.")
+                      )
+                    )
+                ))
             ),
             // Controls
             h.section.children(
@@ -149,9 +128,9 @@ export const DesignSystem = Html.component({
               h.div
                 .class("flex flex-wrap items-center gap-3")
                 .children(
-                  ButtonLink(h, "#controls", "primary").children(Icon(h, "download"), "Primary"),
-                  ButtonLink(h, "#controls", "secondary").children("Secondary"),
-                  ButtonLink(h, "#controls", "ghost").children("Ghost"),
+                  ButtonLink(h, "#controls", "primary").children("Primary"),
+                  ButtonLink(h, "#controls", "secondary").children("Secondary ↓"),
+                  ButtonLink(h, "#controls", "ghost").children("Ghost →"),
                   h.button.attr("type", "button").attr("disabled", "").class(buttonClasses("secondary")).children(
                     "Disabled"
                   ),
@@ -159,11 +138,15 @@ export const DesignSystem = Html.component({
                   TextLink(h, "https://effect.website").children("External text link"),
                   h.span
                     .class("flex items-center gap-1 text-sm text-muted")
-                    .children("Search", Kbd(h).children("Ctrl"), Kbd(h).children("K"))
+                    .children("Search", Kbd(h).children("Ctrl K"))
                 ),
               h.div
-                .class("mt-4 flex flex-wrap gap-2")
+                .class("mt-6 flex flex-wrap items-center gap-5")
                 .children(
+                  h.span.class("inline-flex items-center gap-2 text-sm").children(
+                    StatusDot(h),
+                    "Open to opportunities"
+                  ),
                   Tag(h).children("neutral"),
                   Tag(h, "accent").children("accent"),
                   Tag(h, "success").children("success"),
@@ -173,14 +156,12 @@ export const DesignSystem = Html.component({
             ),
             // Icons
             h.section.children(
-              SectionHeading(h, { id: "icons", title: `Icons (${iconNames.length})` }),
+              SectionHeading(h, { id: "icons", title: "Icons", meta: String(iconNames.length) }),
               h.ul
-                .class("grid grid-cols-3 gap-2 sm:grid-cols-6 lg:grid-cols-8")
+                .class("grid grid-cols-3 border-t border-l border-border sm:grid-cols-6 lg:grid-cols-8")
                 .children(iconNames.map((name) =>
                   h.li
-                    .class(
-                      "flex flex-col items-center gap-2 rounded-control border border-border bg-surface p-3 text-muted"
-                    )
+                    .class("flex flex-col items-center gap-2 border-r border-b border-border p-3 text-muted")
                     .children(
                       Icon(h, name, "size-5 text-fg"),
                       h.code.class("truncate font-mono text-[0.65rem]").children(name)
@@ -189,8 +170,8 @@ export const DesignSystem = Html.component({
             ),
             // Prose
             h.section.children(
-              SectionHeading(h, { id: "prose", title: "Prose (Markdown)", command: "cat README.md" }),
-              Tile(h).children(Prose(h, props.sample, { locale: "en", lead: true }))
+              SectionHeading(h, { id: "prose", title: "Prose", meta: "Markdown" }),
+              h.div.class(`${rule} pt-8`).children(Prose(h, props.sample, { locale: "en", lead: true }))
             )
           )
       )

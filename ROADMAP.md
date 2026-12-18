@@ -6,15 +6,19 @@ Architecture and conventions: [AGENTS.md](AGENTS.md).
 
 ## Decisions
 
-- Full visual refresh: minimal, terminal / bento look (in the spirit of effect.website). Warm amber
-  accent. All tokens in `src/theme.css`, motion in `src/motion.css`.
+- Visual direction (2026-12 redesign, replacing the terminal / bento look): editorial. Dark is
+  "Revue d'atelier" (pure black, hairline rows, huge uppercase name, serif reading text), light is
+  "Silence" (off-white paper), with touches of "Plan de travail" (mono column labels, numbered rows,
+  the dimension line). Acid green accent, used rarely. Geist + Newsreader + Geist Mono. All tokens in
+  `src/theme.css`, motion in `src/motion.css`.
 - Content in SQLite, edited from an admin dashboard, **draft → publish** (immutable releases).
 - Admin login: **single password**, secure session cookie.
 - Locale in the URL: `/en/...`, `/fr/...`.
 - Hosting: the VPS (Docker + existing Caddy), domain **portfolio.bobellobo.com**. No GitHub Pages.
 - Icons: bundled Lucide SVG, no brand icons.
 - No "available as a template" notice.
-- Experience section: **git graph + journey** layout.
+- Experience section: a table of rows (period, position, note, place); replaced the git graph.
+- Projects: every project as a numbered row on the home page (cover right, grayscale until hover).
 
 ## Phases
 
@@ -48,6 +52,19 @@ scrolled into view), blinking cursor after the hero name, pointer spotlight, vie
 cover/title morph, command palette (Ctrl/⌘ K), mobile menu, active section in nav, gallery
 lightbox, git graph experience, gap-free project bento (`bento.ts`), "open to new opportunities"
 badge (toggled in Profile → Availability).
+
+### 🚧 Editorial redesign (2026-12)
+
+Brief: `REDESIGN_BRIEF.md`. The terminal theme is gone (prompts, typing, caret, dotted grid, bento
+tiles, spotlight, git graph, role ticker); same features and content.
+
+- Tokens: pure black / off-white, acid green accent, Newsreader added for reading text, no shadows.
+- Home: hero with the huge name and a dimension line (`careerFacts`), experience as a table of rows,
+  projects as numbered rows, skills label-left / list-right, huge "Write to me" footer.
+- Header, mobile menu, palette, project and Markdown pages, status screens, workbench restyled.
+- Admin restyled through the tokens and primitives (layout unchanged).
+- Social cards redrawn (uppercase title, serif subtitle, grayscale picture); favicon is a "T." mark.
+- Next: review on real devices, tune spacing, decide on the printed CV's accent (now dark green).
 
 ### ✅ 4. Admin
 

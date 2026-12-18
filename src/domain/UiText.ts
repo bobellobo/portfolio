@@ -47,9 +47,21 @@ const en = {
   unavailableTitle: "Nothing here yet",
   unavailable: "The site content is not available right now. Please come back later.",
   notFoundTitle: "Page not found",
-  notFound: "No such file or directory.",
-  backHome: "cd ~",
-  builtWith: "Built with Effect"
+  notFound: "This page doesn't exist, or no longer does.",
+  backHome: "Back home",
+  builtWith: "Built with Effect",
+  writeToMe: "Write to me",
+  currently: "Currently",
+  period: "Period",
+  position: "Position",
+  note: "Note",
+  place: "Place",
+  portrait: "Portrait",
+  project: "Project",
+  years: (n: number) => (n === 1 ? "1 year" : `${n} years`),
+  positions: (n: number) => (n === 1 ? "1 position" : `${n} positions`),
+  projects: (n: number) => (n === 1 ? "1 project" : `${n} projects`),
+  groups: (n: number) => (n === 1 ? "1 group" : `${n} groups`)
 }
 
 export type UiText = typeof en
@@ -97,9 +109,21 @@ const fr: UiText = {
   unavailableTitle: "Rien ici pour l'instant",
   unavailable: "Le contenu du site n'est pas disponible pour le moment. Revenez plus tard.",
   notFoundTitle: "Page introuvable",
-  notFound: "Aucun fichier ou dossier de ce type.",
-  backHome: "cd ~",
-  builtWith: "Construit avec Effect"
+  notFound: "Cette page n'existe pas, ou plus.",
+  backHome: "Retour à l'accueil",
+  builtWith: "Construit avec Effect",
+  writeToMe: "Écrivez-moi",
+  currently: "Actuellement",
+  period: "Période",
+  position: "Poste",
+  note: "Note",
+  place: "Lieu",
+  portrait: "Portrait",
+  project: "Projet",
+  years: (n: number) => (n === 1 ? "1 an" : `${n} ans`),
+  positions: (n: number) => (n === 1 ? "1 poste" : `${n} postes`),
+  projects: (n: number) => (n === 1 ? "1 projet" : `${n} projets`),
+  groups: (n: number) => (n === 1 ? "1 groupe" : `${n} groupes`)
 }
 
 export const uiText = (locale: Locale): UiText => (locale === "fr" ? fr : en)
@@ -120,6 +144,16 @@ export const formatMonth = (yearMonth: string, locale: Locale) => {
 
 export const formatPeriod = (start: string, end: string | null, locale: Locale) =>
   `${formatMonth(start, locale)} — ${end === null ? uiText(locale).present : formatMonth(end, locale)}`
+
+/** `2022-09` → "09.2022": the compact date of tables and metadata. */
+export const formatMonthNumeric = (yearMonth: string) => {
+  const [year, month] = yearMonth.split("-")
+  return `${month}.${year}`
+}
+
+/** "09.2022 — 08.2023", or "09.2026 — Present" while it lasts. */
+export const formatPeriodNumeric = (start: string, end: string | null, locale: Locale) =>
+  `${formatMonthNumeric(start)} — ${end === null ? uiText(locale).present : formatMonthNumeric(end)}`
 
 const languageNames: Record<string, Record<Locale, string>> = {
   en: { en: "English", fr: "Anglais" },

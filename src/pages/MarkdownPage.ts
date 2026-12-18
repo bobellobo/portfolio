@@ -1,5 +1,5 @@
 import { PlaceScroll } from "#components/browser"
-import { Container, Prompt } from "#components/primitives"
+import { Container, rule } from "#components/primitives"
 import { Prose } from "#components/Prose"
 import { noindex, socialImage } from "#components/seo"
 import { LoadingScreen, NotFoundScreen, UnavailableScreen } from "#components/states"
@@ -42,15 +42,15 @@ export const MarkdownPage = Html.component({
           .class("pt-10 sm:pt-16")
           .onMount(PlaceScroll({ top: true }))
           .children(
-            h.article
-              .class("mx-auto max-w-3xl")
-              .children(
-                Prompt(h, { path: `~/${page.slug}`, command: `cat ${page.slug}.md` }),
-                h.h1
-                  .class("mt-3 mb-8 text-3xl font-semibold tracking-tight text-fg sm:text-4xl")
-                  .children(page.title[locale]),
-                Prose(h, page.body[locale], { locale, lead: true })
-              )
+            h.article.children(
+              h.h1
+                .class("headline mb-8 text-5xl [overflow-wrap:anywhere] text-fg sm:mb-12 sm:text-7xl lg:text-8xl")
+                .children(page.title[locale]),
+              // The text in the right two thirds, as in the home's Markdown sections.
+              h.div
+                .class(`${rule} grid pt-8 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] md:gap-x-10`)
+                .children(Prose(h, page.body[locale], { locale, lead: true }).class("md:col-start-2"))
+            )
           )
       }
     })
